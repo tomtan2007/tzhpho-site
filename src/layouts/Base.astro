@@ -1,0 +1,72 @@
+---
+interface Props {
+  title?: string;
+}
+const { title } = Astro.props;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const nav = [
+  { href: '/', label: 'HOME' },
+  { href: '/campaigns', label: 'CAMPAIGNS' },
+  { href: '/about', label: 'ABOUT' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ? `${title} | TZHPHO` : 'TZHPHO'}</title>
+    <meta name="description" content="Photography by Tom Tan (@tzhpho)." />
+  </head>
+  <body>
+    <header>
+      <nav>
+        {nav.map((n) => (
+          <a href={n.href} class={path === n.href ? 'active' : ''}>{n.label}</a>
+        ))}
+      </nav>
+      <a href="/" class="logo">TZHPHO</a>
+      <span class="spacer"></span>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer>谭兴之 @TZHPHO {new Date().getFullYear()}</footer>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --fg: #111;
+    --muted: #999;
+    --gap: 20px;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    color: var(--fg);
+    background: #fff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  a { color: inherit; text-decoration: none; }
+  img { display: block; max-width: 100%; height: auto; }
+
+  header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 28px var(--gap);
+  }
+  nav { display: flex; gap: 28px; font-size: 11px; letter-spacing: 0.04em; }
+  nav a { color: var(--muted); transition: color 0.15s; }
+  nav a:hover, nav a.active { color: var(--fg); }
+  .logo { font-weight: 700; font-size: 26px; letter-spacing: 0.02em; }
+
+  main { padding: 0 var(--gap); min-height: 70vh; }
+  footer { text-align: center; font-size: 11px; color: var(--muted); padding: 60px 0 40px; }
+
+  @media (max-width: 640px) {
+    header { grid-template-columns: 1fr; justify-items: center; gap: 14px; }
+    header .logo { order: -1; }
+    .spacer { display: none; }
+  }
+</style>

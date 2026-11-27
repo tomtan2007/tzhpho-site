@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import PhotoGrid from '../components/PhotoGrid.astro';
+import { galleries, type Gallery } from '../data/galleries';
+import { photosIn } from '../data/photos';
+
+export function getStaticPaths() {
+  return galleries.map((g) => ({ params: { slug: g.slug }, props: { g } }));
+}
+
+const { g } = Astro.props as { g: Gallery };
+const photos = photosIn(g.slug);
+---
+
+<Base title={g.title}>
+  <PhotoGrid photos={photos} folder={g.slug} alt={g.title} />
+  <div class="text">
+    <h1>{g.title}</h1>
+    {g.subtitle && <p class="sub">{g.subtitle}</p>}
+    {g.caption.split('\n\n').map((para) => <p>{para}</p>)}
+  </div>
+</Base>
+
+<style>
+  .text { max-width: 640px; margin: 40px auto 0; font-size: 14px; line-height: 1.7; }
+  h1 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .sub { color: var(--muted); font-size: 12px; margin-top: 0; }
+</style>
