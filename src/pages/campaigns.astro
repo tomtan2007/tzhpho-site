@@ -4,8 +4,11 @@ import Base from '../layouts/Base.astro';
 import { galleries, groups } from '../data/galleries';
 import { photosIn } from '../data/photos';
 
-// Side image: first photo of the first selected gallery that has photos.
-const side = galleries.filter((g) => g.selected).map((g) => photosIn(g.slug)[0]).find(Boolean);
+// Side image: first photo in src/photos/campaigns/, else the first photo of
+// the first selected gallery.
+const side =
+  photosIn('campaigns')[0] ??
+  galleries.filter((g) => g.selected).map((g) => photosIn(g.slug)[0]).find(Boolean);
 ---
 
 <Base title="Campaigns">

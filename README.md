@@ -16,7 +16,7 @@ Export from Lightroom (JPEG, sRGB, ~2560px long edge, quality ~85) into
 pair up two across. Astro makes the resized web versions automatically.
 
 - Home page hero: the first image in `src/photos/home/`.
-- Campaigns side image: first photo of the first "selected" gallery.
+- Campaigns side image: the first image in `src/photos/campaigns/`.
 
 ## Add or edit a gallery
 
