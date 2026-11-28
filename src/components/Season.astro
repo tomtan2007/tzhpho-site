@@ -1,0 +1,21 @@
+---
+// The site's one signature detail: a season code (S25, W26, F25) in mono.
+interface Props {
+  code: string;
+}
+const { code } = Astro.props;
+---
+
+{code && <span class="season">{code}</span>}
+
+<style>
+  .season {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+    color: var(--muted);
+    display: inline-block;
+    min-width: 4ch;
+  }
+</style>

@@ -14,44 +14,44 @@ export interface Gallery {
 }
 
 export const groups = [
-  'EXPEDITIONS',
-  'UNIVERSITY OF MICHIGAN',
-  'MICHIGAN MAGIC',
-  'MISC.',
+  'Expeditions',
+  'University of Michigan',
+  'Michigan Magic',
+  'Misc.',
 ];
 
 export const galleries: Gallery[] = [
   {
     slug: 'bryce-canyon-national-park',
     title: 'W26 // bryce canyon national park',
-    group: 'EXPEDITIONS',
+    group: 'Expeditions',
     caption: 'Closest to what I think would be Minecraft in real life.',
   },
   {
     slug: 'w26-antelope-canyons',
     title: 'W26 // antelope canyons',
-    group: 'EXPEDITIONS',
+    group: 'Expeditions',
     selected: true,
     caption: 'Vivid orange and light blue is a nice color combination sometimes..',
   },
   {
     slug: 's25-four-seasons-hualalai',
     title: 'S25 // four seasons hualalai',
-    group: 'EXPEDITIONS',
+    group: 'Expeditions',
     caption:
       "This was the summer when I started taking photography seriously. Although I was still shooting on my iPhone 15 Pro at the time, I learned basic composition rules including the rule of thirds. This was shot on the Big Island in Hawaii, where I saw some of the most beautiful beaches I've ever seen.",
   },
   {
     slug: 'umich-basketball-national-championship',
     title: 'W26 // umich basketball national championship',
-    group: 'UNIVERSITY OF MICHIGAN',
+    group: 'University of Michigan',
     selected: true,
     caption: "It's a great day to be a Wolverine!! 〽️〽️",
   },
   {
     slug: 'ross-under-fog',
     title: 'W26 // ross under fog',
-    group: 'UNIVERSITY OF MICHIGAN',
+    group: 'University of Michigan',
     selected: true,
     subtitle: '03032026 @ 12:09.51',
     caption:
@@ -60,13 +60,13 @@ export const galleries: Gallery[] = [
   {
     slug: 'law-quad',
     title: 'F25 // law quad',
-    group: 'UNIVERSITY OF MICHIGAN',
+    group: 'University of Michigan',
     caption: 'One of the most photogenic places on campus. No description needed.',
   },
   {
     slug: 'ross-summer',
     title: 'S25 // ross in the summer',
-    group: 'UNIVERSITY OF MICHIGAN',
+    group: 'University of Michigan',
     subtitle: '07302025 @ 4:22.36',
     caption:
       'This was my first time editing a photo in lightroom since getting my mirrorless a7c. Editing in .arw was truly a transformative experience compared to editing jpegs shot on iPhone.',
@@ -74,22 +74,28 @@ export const galleries: Gallery[] = [
   {
     slug: '02232026',
     title: 'W26 // 02232026',
-    group: 'MICHIGAN MAGIC',
+    group: 'Michigan Magic',
     caption:
       'This was my first time photographing for Michigan Magic. I did some light editing and added perspective text.',
   },
   {
     slug: 'winterfest-26',
     title: 'W26 // winterfest',
-    group: 'MICHIGAN MAGIC',
+    group: 'Michigan Magic',
     caption:
       'This was my first time doing photography for a club. I accidentally clicked focus out of the subject so a few photos might be blurry lol.',
   },
   {
     slug: 'lowlight-nichols-arboretum',
     title: 'W26 // lowlight nichols arboretum',
-    group: 'MISC.',
+    group: 'Misc.',
     caption:
       'During spring break with friends in a2, we wandered into nichols arboretum. Alone in the dark, the two benches overlooked what was the familiar north campus, shining brightly from a distance seemingly unreachable.',
   },
 ];
+
+// "W26 // antelope canyons" -> { season: 'W26', name: 'antelope canyons' }
+export function splitTitle(title: string): { season: string; name: string } {
+  const m = title.match(/^\s*([A-Za-z]\d{2})\s*\/\/\s*(.+)$/);
+  return m ? { season: m[1].toUpperCase(), name: m[2] } : { season: '', name: title };
+}

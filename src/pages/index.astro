@@ -1,27 +1,46 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+import Season from '../components/Season.astro';
 import { photosIn } from '../data/photos';
+import { splitTitle } from '../data/galleries';
 
-// Home hero: the first image in src/photos/home/.
+// Home: the first image in src/photos/home/, sized to fit the first screen.
 const hero = photosIn('home')[0];
-const heroCaption = 'S25 // somewhere in arizona';
+const { season, name } = splitTitle('S25 // somewhere in arizona');
 ---
 
 <Base>
   {hero ? (
     <figure>
-      <Image src={hero} alt={heroCaption} widths={[1200, 1800, 2400]} quality={80} sizes="(max-width: 1440px) 100vw, 1400px" loading="eager" />
-      <figcaption>{heroCaption}</figcaption>
+      <Image
+        src={hero}
+        alt={name}
+        class="fade"
+        widths={[1200, 1800, 2400]}
+        quality={80}
+        sizes="(max-width: 1464px) 100vw, 1400px"
+        loading="eager"
+        fetchpriority="high"
+      />
+      <figcaption><Season code={season} /> {name}</figcaption>
     </figure>
   ) : (
-    <div class="empty">No hero photo yet. Drop one JPEG into <code>src/photos/home/</code></div>
+    <div class="empty">No home photo yet. Drop one JPEG into <code>src/photos/home/</code></div>
   )}
 </Base>
 
 <style>
-  figure { margin: 0 auto; max-width: 1400px; }
-  figure :global(img) { width: 100%; }
-  figcaption { font-size: 12px; color: var(--muted); padding-top: 10px; }
-  .empty { border: 1px dashed #ccc; color: var(--muted); font-size: 13px; padding: 160px 20px; text-align: center; }
+  figure { margin: 0 auto; width: fit-content; max-width: 1400px; }
+  figure :global(img) {
+    width: auto;
+    max-height: calc(100svh - 200px);
+    min-height: 240px;
+    object-fit: contain;
+  }
+  figcaption { display: flex; gap: 12px; align-items: baseline; padding-top: 16px; font-size: 13px; color: var(--secondary); }
+  .empty { border: 1px dashed var(--hairline); color: var(--muted); font-size: 13px; padding: 160px 20px; text-align: center; }
+  @media (max-width: 640px) {
+    figure :global(img) { max-height: none; min-height: 0; width: 100%; }
+  }
 </style>

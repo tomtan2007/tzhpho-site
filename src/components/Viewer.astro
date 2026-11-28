@@ -1,0 +1,142 @@
+---
+// Full-screen photo viewer for [data-gallery] links. Arrow keys / swipe to move,
+// Esc or click outside the photo to close. Without JS the links open the image.
+---
+
+<dialog class="viewer" aria-label="Photo viewer">
+  <figure>
+    <img alt="" />
+  </figure>
+  <div class="bar">
+    <span class="count" aria-live="polite"></span>
+    <div class="ctrls">
+      <button type="button" data-prev aria-label="Previous photo">prev</button>
+      <button type="button" data-next aria-label="Next photo">next</button>
+      <button type="button" data-close aria-label="Close viewer">close</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>('dialog.viewer');
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-gallery] a[data-index]')];
+  if (dlg && links.length) {
+    const img = dlg.querySelector('img')!;
+    const count = dlg.querySelector('.count')!;
+    let at = 0;
+
+    const show = (i: number) => {
+      at = (i + links.length) % links.length;
+      const a = links[at];
+      img.classList.remove('in');
+      img.width = Number(a.dataset.w);
+      img.height = Number(a.dataset.h);
+      img.alt = a.querySelector('img')?.alt ?? '';
+      img.src = a.href;
+      if (img.complete) img.classList.add('in');
+      count.textContent = `${at + 1} / ${links.length}`;
+      // warm the next one
+      const n = links[(at + 1) % links.length];
+      if (n) new Image().src = n.href;
+    };
+    img.addEventListener('load', () => img.classList.add('in'));
+
+    links.forEach((a, i) =>
+      a.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        show(i);
+        dlg.showModal();
+      }),
+    );
+
+    dlg.querySelector('[data-prev]')!.addEventListener('click', () => show(at - 1));
+    dlg.querySelector('[data-next]')!.addEventListener('click', () => show(at + 1));
+    dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg || e.target === dlg.querySelector('figure')) dlg.close();
+    });
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') show(at + 1);
+      if (e.key === 'ArrowLeft') show(at - 1);
+    });
+    // After the browser restores its own focus, move it to the photo last viewed.
+    dlg.addEventListener('close', () =>
+      requestAnimationFrame(() => links[at]?.focus({ preventScroll: true })),
+    );
+
+    let x0: number | null = null;
+    dlg.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') x0 = e.clientX; });
+    dlg.addEventListener('pointerup', (e) => {
+      if (x0 === null) return;
+      const dx = e.clientX - x0;
+      x0 = null;
+      if (Math.abs(dx) > 48) show(dx < 0 ? at + 1 : at - 1);
+    });
+  }
+</script>
+
+<style>
+  .viewer {
+    width: 100vw;
+    height: 100svh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--bg);
+    color: var(--ink);
+    display: none;
+    grid-template-rows: 1fr auto;
+  }
+  .viewer[open] { display: grid; animation: enter 320ms var(--ease); }
+  .viewer::backdrop { background: var(--bg); }
+  figure {
+    margin: 0;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    padding: 32px 32px 0;
+    cursor: zoom-out;
+  }
+  img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    cursor: default;
+    opacity: 0;
+    transition: opacity 600ms var(--ease);
+  }
+  img.in { opacity: 1; }
+  .bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 32px 24px;
+    font-size: 13px;
+  }
+  .count { font-family: var(--mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ctrls { display: flex; gap: 24px; }
+  button {
+    font: inherit;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    padding: 8px 0;
+    cursor: pointer;
+    transition: color 180ms var(--ease);
+  }
+  button:hover { color: var(--ink); }
+  @keyframes enter { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .viewer[open] { animation: none; }
+    img { transition: none; }
+  }
+  @media (max-width: 640px) {
+    figure { padding: 16px 0 0; }
+    .bar { padding: 12px 20px 20px; }
+  }
+</style>

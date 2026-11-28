@@ -1,27 +1,48 @@
 ---
 import Base from '../layouts/Base.astro';
+
+const details = [
+  { label: 'gear', value: 'sony a7c; 28-60 f/4-5.6' },
+  { label: 'applications', value: 'lightroom, photoshop, premiere pro, after effects, fusion 360' },
+  { label: 'email', value: 'tomtan [at] umich [dot] edu' },
+];
 ---
 
 <Base title="About">
   <article>
-    <h1>ABOUT ME</h1>
-    <p>
+    <h1>About</h1>
+    <p class="lede">
       Hi I'm Tom, an undergrad studying biomedical engineering at the University of Michigan. I
       document all types of things I see, having a strong passion for never-ending pursuits.
     </p>
-    <p>
-      gear - sony a7c; 28-60 f/4-5.6<br />
-      applications - lightroom, photoshop, premiere pro, after effects, fusion 360
-    </p>
-    <p>
-      email: tomtan [at] umich [dot] edu<br />
-      ig: <a href="https://instagram.com/tzhpho">@tzhpho</a>
-    </p>
+    <dl>
+      {details.map((d) => (
+        <div><dt>{d.label}</dt><dd>{d.value}</dd></div>
+      ))}
+      <div><dt>ig</dt><dd><a href="https://instagram.com/tzhpho">@tzhpho</a></dd></div>
+    </dl>
   </article>
 </Base>
 
 <style>
-  article { max-width: 640px; margin: 40px auto 0; font-size: 15px; line-height: 1.7; }
-  h1 { font-size: 13px; letter-spacing: 0.06em; }
-  a { text-decoration: underline; }
+  article { max-width: 640px; margin: 32px auto 0; }
+  h1 { font-size: 20px; margin-bottom: 24px; }
+  .lede { font-size: 17px; line-height: 1.65; margin: 0 0 48px; max-width: 56ch; }
+  dl { margin: 0; border-top: 1px solid var(--hairline); }
+  dl div {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--hairline);
+    font-size: 14px;
+  }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+  dd a { text-decoration: underline; text-decoration-color: var(--hairline); text-underline-offset: 4px; transition: text-decoration-color 180ms var(--ease); }
+  dd a:hover { text-decoration-color: currentColor; }
+  @media (max-width: 640px) {
+    article { margin-top: 8px; }
+    dl div { grid-template-columns: 1fr; gap: 2px; }
+  }
 </style>

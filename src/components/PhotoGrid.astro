@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 
 interface Props {
@@ -8,44 +8,69 @@ interface Props {
   alt: string;
 }
 const { photos, folder, alt } = Astro.props;
+
+// Landscape frames take a full row. Consecutive portraits pair up two across;
+// a portrait with no partner sits alone, centred, at the same size.
+type Row = { kind: 'wide' | 'pair' | 'solo'; items: { p: ImageMetadata; i: number }[] };
+const rows: Row[] = [];
+for (let i = 0; i < photos.length; i++) {
+  const p = photos[i];
+  const portrait = p.height >= p.width;
+  const next = photos[i + 1];
+  if (!portrait) rows.push({ kind: 'wide', items: [{ p, i }] });
+  else if (next && next.height >= next.width) {
+    rows.push({ kind: 'pair', items: [{ p, i }, { p: next, i: i + 1 }] });
+    i++;
+  } else rows.push({ kind: 'solo', items: [{ p, i }] });
+}
+
+// The viewer shows a 2400px copy rather than the multi-megabyte original.
+const full = await Promise.all(
+  photos.map((p) => getImage({ src: p, width: Math.min(2400, p.width), quality: 85 })),
+);
 ---
 
 {photos.length === 0 ? (
-  <div class="empty">
-    No photos yet. Drop JPEGs into <code>src/photos/{folder}/</code>
-  </div>
+  <div class="empty">No photos yet. Drop JPEGs into <code>src/photos/{folder}/</code></div>
 ) : (
-  <div class="grid">
-    {photos.map((p, i) => (
-      <a href={p.src} class:list={[p.width > p.height ? 'wide' : 'tall']}>
-        <Image
-          src={p}
-          alt={`${alt} ${i + 1}`}
-          widths={[640, 1200, 1800]}
-          quality={80}
-          sizes={p.width > p.height
-            ? '(max-width: 1240px) 100vw, 1200px'
-            : '(max-width: 640px) 100vw, (max-width: 1240px) 50vw, 590px'}
-          loading={i < 2 ? 'eager' : 'lazy'}
-        />
-      </a>
+  <div class="grid" data-gallery>
+    {rows.map((row) => (
+      <div class:list={['row', row.kind]}>
+        {row.items.map(({ p, i }) => (
+          <a
+            href={full[i].src}
+            data-index={i}
+            data-w={full[i].attributes.width}
+            data-h={full[i].attributes.height}
+            aria-label={`Open photo ${i + 1} of ${photos.length}`}
+          >
+            <Image
+              src={p}
+              alt={`${alt}, photo ${i + 1}`}
+              class="fade"
+              widths={[640, 1200, 1800]}
+              quality={80}
+              sizes={row.kind === 'wide'
+                ? '(max-width: 1264px) 100vw, 1200px'
+                : '(max-width: 640px) 100vw, (max-width: 1264px) 50vw, 588px'}
+              loading={i < 2 ? 'eager' : 'lazy'}
+            />
+          </a>
+        ))}
+      </div>
     ))}
   </div>
 )}
 
 <style>
-  .grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--gap);
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-  /* Landscape frames span the full row; portraits pair up two-across. */
-  .wide { grid-column: 1 / -1; }
-  .grid img { width: 100%; }
+  .grid { display: flex; flex-direction: column; gap: var(--gap); max-width: 1200px; margin: 0 auto; }
+  .row { display: grid; gap: var(--gap); }
+  .row.pair { grid-template-columns: 1fr 1fr; }
+  .row.solo { grid-template-columns: 1fr; width: calc(50% - var(--gap) / 2); margin: 0 auto; }
+  .row a { display: block; cursor: zoom-in; background: rgb(28 28 26 / 0.03); }
+  .row img { width: 100%; }
   .empty {
-    border: 1px dashed #ccc;
+    border: 1px dashed var(--hairline);
     color: var(--muted);
     font-size: 13px;
     padding: 80px 20px;
@@ -54,6 +79,7 @@ const { photos, folder, alt } = Astro.props;
     margin: 0 auto;
   }
   @media (max-width: 640px) {
-    .grid { grid-template-columns: 1fr; }
+    .row.pair { grid-template-columns: 1fr; }
+    .row.solo { width: 100%; }
   }
 </style>
