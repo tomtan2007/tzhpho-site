@@ -21,17 +21,11 @@ const n = next && splitTitle(next.title);
 ---
 
 <Base title={g.title}>
-  <header class="head">
+  <PhotoGrid photos={photos} folder={g.slug} alt={name}>
     <h1><Season code={season} /> <span>{name}</span></h1>
-    <p class="meta">{photos.length} {photos.length === 1 ? 'photo' : 'photos'} · {g.group.toLowerCase()}</p>
-  </header>
-
-  <PhotoGrid photos={photos} folder={g.slug} alt={name} />
-
-  <div class="text">
     {g.subtitle && <p class="sub">{g.subtitle}</p>}
     {g.caption.split('\n\n').map((para) => <p>{para}</p>)}
-  </div>
+  </PhotoGrid>
 
   <nav class="pager" aria-label="More campaigns">
     {prev && p ? (
@@ -46,17 +40,13 @@ const n = next && splitTitle(next.title);
 </Base>
 
 <style>
-  .head, .text, .pager { max-width: 1200px; margin-left: auto; margin-right: auto; }
-  .head { margin-bottom: 32px; display: flex; justify-content: space-between; align-items: baseline; gap: 24px; flex-wrap: wrap; }
-  h1 { font-size: 20px; line-height: 1.3; display: flex; gap: 12px; align-items: baseline; }
-  .meta { margin: 0; font-size: 13px; color: var(--muted); }
-
-  .text { margin-top: 64px; }
-  .text p { max-width: 60ch; margin: 0 0 16px; font-size: 16px; line-height: 1.7; color: var(--secondary); }
-  .text .sub { font-family: var(--mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin-bottom: 12px; }
+  h1 { font-size: 16px; line-height: 1.4; display: flex; gap: 12px; align-items: baseline; margin-bottom: 16px; }
+  p { font-size: 15px; line-height: 1.6; color: var(--secondary); margin: 0 0 12px; max-width: 40ch; }
+  .sub { font-family: var(--mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
   .pager {
-    margin-top: 96px;
+    max-width: 1152px;
+    margin: 96px auto 0;
     padding-top: 24px;
     border-top: 1px solid var(--hairline);
     display: flex;
@@ -68,11 +58,5 @@ const n = next && splitTitle(next.title);
   .pager .next { text-align: right; align-items: flex-end; }
   .pager .dir { font-size: 13px; color: var(--muted); }
   .pager a:hover { color: var(--secondary); }
-
-  @media (max-width: 640px) {
-    .head { margin-bottom: 24px; }
-    h1 { font-size: 18px; }
-    .text { margin-top: 40px; }
-    .pager { margin-top: 64px; }
-  }
+  @media (max-width: 640px) { .pager { margin-top: 64px; } }
 </style>
