@@ -14,7 +14,7 @@ const side =
 <Base title="Campaigns">
   <div class="wrap">
     <div class="side">
-      {side ? <Image src={side} alt="" widths={[800, 1400]} sizes="40vw" /> : <div class="ph"></div>}
+      {side ? <Image src={side} alt="" widths={[640, 1000]} quality={80} sizes="(max-width: 640px) 0px, 470px" /> : <div class="ph"></div>}
     </div>
     <div class="list">
       {groups.map((group) => (

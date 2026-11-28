@@ -21,8 +21,11 @@ const { photos, folder, alt } = Astro.props;
         <Image
           src={p}
           alt={`${alt} ${i + 1}`}
-          widths={[800, 1600, 2400]}
-          sizes="(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 1100px"
+          widths={[640, 1200, 1800]}
+          quality={80}
+          sizes={p.width > p.height
+            ? '(max-width: 1240px) 100vw, 1200px'
+            : '(max-width: 640px) 100vw, (max-width: 1240px) 50vw, 590px'}
           loading={i < 2 ? 'eager' : 'lazy'}
         />
       </a>
