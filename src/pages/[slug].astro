@@ -20,7 +20,7 @@ const p = prev && splitTitle(prev.title);
 const n = next && splitTitle(next.title);
 ---
 
-<Base title={g.title}>
+<Base title={g.title} image={photos[0]} description={g.caption.split('\n\n')[0]}>
   <PhotoGrid photos={photos} folder={g.slug} alt={name}>
     <h1><Season code={season} /> <span>{name}</span></h1>
     {g.subtitle && <p class="sub">{g.subtitle}</p>}
@@ -36,7 +36,7 @@ const n = next && splitTitle(next.title);
     ) : <a href="/campaigns" class="next"><span class="dir">all campaigns</span><span>back to the index</span></a>}
   </nav>
 
-  <Viewer />
+  <Viewer dark={g.dark} />
 </Base>
 
 <style>

@@ -1,14 +1,18 @@
 ---
+interface Props {
+  dark?: boolean; // near-black backdrop, for night shoots
+}
+const { dark = false } = Astro.props;
 // Full-screen photo viewer for [data-gallery] links. Arrow keys / swipe to move,
 // Esc or click outside the photo to close. Without JS the links open the image.
 ---
 
-<dialog class="viewer" aria-label="Photo viewer">
+<dialog class:list={['viewer', dark && 'dark']} aria-label="Photo viewer">
   <figure>
     <img alt="" />
   </figure>
   <div class="bar">
-    <span class="count" aria-live="polite"></span>
+    <div class="info"><span class="count" aria-live="polite"></span><span class="exif"></span></div>
     <div class="ctrls">
       <button type="button" data-prev aria-label="Previous photo">prev</button>
       <button type="button" data-next aria-label="Next photo">next</button>
@@ -23,6 +27,7 @@
   if (dlg && links.length) {
     const img = dlg.querySelector('img')!;
     const count = dlg.querySelector('.count')!;
+    const exif = dlg.querySelector('.exif')!;
     let at = 0;
 
     const show = (i: number) => {
@@ -35,6 +40,7 @@
       img.src = a.href;
       if (img.complete) img.classList.add('in');
       count.textContent = `${at + 1} / ${links.length}`;
+      exif.textContent = a.dataset.exif ?? '';
       // warm the next one
       const n = links[(at + 1) % links.length];
       if (n) new Image().src = n.href;
@@ -118,6 +124,10 @@
     padding: 16px 32px 24px;
     font-size: 13px;
   }
+  .info { display: flex; gap: 24px; align-items: baseline; }
+  .exif { font-family: var(--mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .viewer.dark { --bg: #0e0e0d; --ink: #ecebe8; --muted: #8f8c86; background: var(--bg); color: var(--ink); }
+  .viewer.dark::backdrop { background: #0e0e0d; }
   .count { font-family: var(--mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .ctrls { display: flex; gap: 24px; }
   button {

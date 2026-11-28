@@ -28,3 +28,15 @@ matching folder in `src/photos/`.
 `npx astro build` writes the finished site to `dist/`. Connect this repo to
 Cloudflare Pages / Netlify (build command `npx astro build`, output `dist`),
 then point tzhpho.com's DNS at it.
+
+## Switches and extras
+
+- `src/data/site.ts`: `goatcounter` (analytics code) and `formEndpoint` (booking form on
+  About). Empty = off.
+- `dark: true` on a gallery in `src/data/galleries.ts` gives its photo viewer a near-black
+  backdrop (used for night shoots).
+- Camera settings (shutter, aperture, focal length, ISO) show in the viewer automatically
+  when a photo carries EXIF. The build warns if a photo contains GPS location.
+- `REEXPORT.md` lists photos that came off Adobe Portfolio at low resolution.
+- `/film` uses renders in `src/film/` from the film-emulation project (round 3, no grain).
+- `/timeline` lists every photo by season; season order is W < S < F within a year.

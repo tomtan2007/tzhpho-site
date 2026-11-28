@@ -1,6 +1,7 @@
 ---
 import { Image, getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import { cameraLine } from '../data/photos';
 
 // Gallery layout, after the original Adobe Portfolio pages:
 // - the first photo leads on the left, with the slotted text (title, caption)
@@ -33,7 +34,9 @@ for (let k = 0; k < rest.length; k++) {
 const full = await Promise.all(
   photos.map((p) => getImage({ src: p, width: Math.min(2400, p.width), quality: 85 })),
 );
+const exif = await Promise.all(photos.map(cameraLine));
 const link = (i: number) => ({
+  'data-exif': exif[i] || undefined,
   href: full[i].src,
   'data-index': i,
   'data-w': full[i].attributes.width,

@@ -1,0 +1,92 @@
+---
+import { Image, getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Season from '../components/Season.astro';
+import Viewer from '../components/Viewer.astro';
+import { galleries, splitTitle } from '../data/galleries';
+import { photosIn, cameraLine } from '../data/photos';
+
+// Every photo, oldest season first. Academic seasons: W = Jan-Apr, S = May-Aug, F = Sep-Dec.
+const order = { W: 1, S: 2, F: 3 } as Record<string, number>;
+const key = (s: string) => (s ? Number(s.slice(1)) * 10 + (order[s[0]] ?? 0) : 0);
+
+const entries = galleries.flatMap((g) => {
+  const { season, name } = splitTitle(g.title);
+  return photosIn(g.slug).map((p) => ({ p, season, name, slug: g.slug }));
+});
+const seasons = [...new Set(entries.map((e) => e.season))].sort((a, b) => key(a) - key(b));
+const groups = seasons.map((s) => ({ season: s, items: entries.filter((e) => e.season === s) }));
+
+const flat = groups.flatMap((g) => g.items);
+const full = await Promise.all(flat.map((e) => getImage({ src: e.p, width: Math.min(2400, e.p.width), quality: 85 })));
+const exif = await Promise.all(flat.map((e) => cameraLine(e.p)));
+let n = 0;
+const label = { W: 'winter', S: 'summer', F: 'fall' } as Record<string, string>;
+---
+
+<Base title="Timeline" description="Every photograph, season by season.">
+  <div class="wrap" data-gallery>
+    <header class="intro">
+      <h1>Timeline</h1>
+      <p>{flat.length} photographs, {seasons.length} seasons, oldest first.</p>
+    </header>
+
+    {groups.map((g) => (
+      <section>
+        <h2>
+          <Season code={g.season} />
+          <span>{label[g.season[0]]} 20{g.season.slice(1)}</span>
+          <span class="count">{g.items.length}</span>
+        </h2>
+        <div class="sheet">
+          {g.items.map((e) => {
+            const i = n++;
+            const r = e.p.width / e.p.height;
+            return (
+              <a
+                href={full[i].src}
+                data-index={i}
+                data-w={full[i].attributes.width}
+                data-h={full[i].attributes.height}
+                data-exif={exif[i] || undefined}
+                style={`--r:${r.toFixed(3)}`}
+                title={e.name}
+                aria-label={`${e.name}, open photo`}
+              >
+                <Image src={e.p} alt={e.name} class="fade" widths={[320, 640]} quality={75} sizes="320px" loading="lazy" />
+              </a>
+            );
+          })}
+          <span class="filler" aria-hidden="true"></span>
+        </div>
+      </section>
+    ))}
+  </div>
+  <Viewer />
+</Base>
+
+<style>
+  .wrap { max-width: 1152px; margin: 0 auto; }
+  .intro { margin-bottom: 48px; }
+  h1 { font-size: 20px; margin-bottom: 8px; }
+  .intro p { margin: 0; color: var(--secondary); }
+  section + section { margin-top: 64px; }
+  h2 { font-size: 15px; font-weight: 500; display: flex; gap: 12px; align-items: baseline; margin-bottom: 16px; }
+  .count { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-left: auto; font-weight: 400; }
+  .sheet { --row: 220px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .sheet a {
+    display: block;
+    flex-grow: var(--r);
+    flex-basis: calc(var(--r) * var(--row));
+    aspect-ratio: var(--r);
+    cursor: zoom-in;
+    background: rgb(28 28 26 / 0.03);
+    overflow: hidden;
+  }
+  .sheet img { width: 100%; height: 100%; object-fit: cover; }
+  /* keeps a short last row from stretching across the page */
+  .filler { flex-grow: 1000; flex-basis: 0; }
+  @media (max-width: 640px) {
+    .sheet { --row: 110px; gap: 4px; }
+  }
+</style>

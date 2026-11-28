@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
 ---
 
 <Base title="About">
@@ -17,6 +18,24 @@ import Base from '../layouts/Base.astro';
       email: tomtan [at] umich [dot] edu<br />
       ig: <a href="https://instagram.com/tzhpho">@tzhpho</a>
     </p>
+
+    <section class="book" id="book">
+      <h2>Book a shoot</h2>
+      <p>
+        I photograph club events, games and campus happenings around Ann Arbor. If you'd like me
+        to shoot yours, {site.formEndpoint ? 'send a note below' : 'email me at the address above'}.
+      </p>
+      {site.formEndpoint && (
+        <form action={site.formEndpoint} method="POST">
+          <label><span>name</span><input name="name" autocomplete="name" required /></label>
+          <label><span>email</span><input name="email" type="email" autocomplete="email" required /></label>
+          <label><span>what and when</span><input name="event" placeholder="club, event, date" /></label>
+          <label><span>message</span><textarea name="message" rows="4" required></textarea></label>
+          <input type="text" name="_gotcha" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <button type="submit">send</button>
+        </form>
+      )}
+    </section>
   </article>
 </Base>
 
@@ -27,5 +46,39 @@ import Base from '../layouts/Base.astro';
   p + p { color: var(--secondary); }
   a { text-decoration: underline; text-decoration-color: var(--hairline); text-underline-offset: 4px; transition: text-decoration-color 180ms var(--ease); }
   a:hover { text-decoration-color: currentColor; }
+  .book { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--hairline); }
+  h2 { font-size: 16px; margin-bottom: 12px; }
+  .book p { color: var(--secondary); }
+  form { display: grid; gap: 16px; margin-top: 24px; }
+  label { display: grid; gap: 4px; }
+  label span { font-size: 13px; color: var(--muted); }
+  input, textarea {
+    font: inherit;
+    font-size: 16px;
+    color: var(--ink);
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid rgb(28 28 26 / 0.2);
+    border-radius: 0;
+    padding: 8px 0;
+    transition: border-color 180ms var(--ease);
+  }
+  input:focus, textarea:focus { outline: none; border-bottom-color: var(--ink); }
+  input::placeholder { color: var(--muted); opacity: 0.7; }
+  textarea { resize: vertical; }
+  .hp { position: absolute; left: -9999px; }
+  button {
+    justify-self: start;
+    font: inherit;
+    font-size: 15px;
+    color: var(--bg);
+    background: var(--ink);
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 20px;
+    cursor: pointer;
+    transition: opacity 180ms var(--ease);
+  }
+  button:hover { opacity: 0.85; }
   @media (max-width: 640px) { article { margin-top: 8px; } }
 </style>

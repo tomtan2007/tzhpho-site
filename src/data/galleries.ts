@@ -11,6 +11,7 @@ export interface Gallery {
   selected?: boolean; // marked ^ on the campaigns page
   subtitle?: string; // e.g. a timestamp line under the title
   caption: string;
+  dark?: boolean; // night shoot: the photo viewer uses a near-black backdrop
 }
 
 export const groups = [
@@ -50,6 +51,7 @@ export const galleries: Gallery[] = [
   },
   {
     slug: 'ross-under-fog',
+    dark: true,
     title: 'W26 // ross under fog',
     group: 'University of Michigan',
     selected: true,
@@ -87,6 +89,7 @@ export const galleries: Gallery[] = [
   },
   {
     slug: 'lowlight-nichols-arboretum',
+    dark: true,
     title: 'W26 // lowlight nichols arboretum',
     group: 'Misc.',
     caption:

@@ -1,0 +1,167 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Base from '../layouts/Base.astro';
+
+// Renders from the film-emulation project (round 3, fast path: the profile's
+// table applied to an Adobe Standard export; grain not included).
+const files = import.meta.glob<{ default: ImageMetadata }>('/src/film/*.jpg', { eager: true });
+const img = (name: string) => files[`/src/film/${name}.jpg`].default;
+
+const stocks = [
+  { id: 'portra400', name: 'Portra 400', note: 'Kodak. The gentlest of the three.' },
+  { id: 'gold200', name: 'Gold 200', note: 'Kodak. Warmer, with more yellow.' },
+  { id: 'superia400', name: 'Superia 400', note: 'Fujifilm. Cooler, with greener foliage and stronger blue skies.' },
+];
+const frames = [
+  { id: 'canyon', caption: 'canyon vista, full sun' },
+  { id: 'tudor', caption: 'tudor building, deep blue sky' },
+  { id: 'cliffs', caption: 'sunlit cliffs, golden hour' },
+  { id: 'night', caption: 'lit building at night' },
+];
+const sizes = '(max-width: 1216px) 100vw, 1152px';
+---
+
+<Base title="Film" description="Film looks for Lightroom, modelled from Kodak and Fujifilm datasheets rather than tuned by eye.">
+  <div class="wrap">
+    <header class="intro">
+      <h1>Film, modelled</h1>
+      <p>
+        Most film presets are someone's taste. These are built from the manufacturers' own
+        datasheets: each stock's characteristic curves and spectral sensitivities, run through a
+        model of film and a scanner, then baked into a Lightroom profile for my Sony A7C.
+      </p>
+    </header>
+
+    <div class="compare" data-compare style="--pos: 50%">
+      {frames.map((f, i) => (
+        <div class:list={['frame', i === 0 && 'on']} data-frame={f.id}>
+          <Image src={img(`${f.id}-standard`)} alt={`${f.caption}, Adobe Standard`} class="base" widths={[800, 1200]} sizes={sizes} loading={i === 0 ? 'eager' : 'lazy'} />
+          {stocks.map((s, k) => (
+            <Image src={img(`${f.id}-${s.id}`)} alt={`${f.caption}, ${s.name}`} class:list={['film', k === 0 && 'on']} data-stock={s.id} widths={[800, 1200]} sizes={sizes} loading={i === 0 ? 'eager' : 'lazy'} />
+          ))}
+        </div>
+      ))}
+      <div class="handle" aria-hidden="true"></div>
+      <span class="tag left">Adobe Standard</span>
+      <span class="tag right" data-stock-name>Portra 400</span>
+      <input type="range" min="0" max="100" value="50" aria-label="Drag to compare Adobe Standard with the film look" />
+    </div>
+
+    <div class="controls">
+      <div class="stocks" role="radiogroup" aria-label="Film stock">
+        {stocks.map((s, k) => (
+          <button type="button" role="radio" aria-checked={k === 0 ? 'true' : 'false'} data-pick-stock={s.id} data-name={s.name}>
+            {s.name}
+          </button>
+        ))}
+      </div>
+      <div class="frames" role="radiogroup" aria-label="Photo">
+        {frames.map((f, i) => (
+          <button type="button" role="radio" aria-checked={i === 0 ? 'true' : 'false'} data-pick-frame={f.id} aria-label={f.caption}>
+            <Image src={img(`${f.id}-standard`)} alt="" widths={[160]} sizes="80px" />
+          </button>
+        ))}
+      </div>
+    </div>
+    <p class="note" data-stock-note>{stocks[0].note}</p>
+
+    <section class="how">
+      <h2>How it's made</h2>
+      <ol>
+        <li><span>Datasheets.</span> Characteristic curves and spectral sensitivity plots for Portra 400, Gold 200 and Superia X-TRA 400, traced into numbers.</li>
+        <li><span>Exposure.</span> A fit from the A7C's colour response to each film's layers, so the camera "sees" the scene the way the emulsion would.</li>
+        <li><span>Film and scan.</span> The curves turn that exposure into dye density, then a modelled scan turns it back into a positive.</li>
+        <li><span>Lightroom.</span> The whole chain is baked into a 3D lookup table and saved as a creative profile, with a companion preset. In Lightroom it matches the renders here to within a barely visible difference.</li>
+      </ol>
+      <p class="fine">
+        The numbers that come from datasheets stay fixed; only labelled choices, like the scanner
+        and grain, are tuned by eye. These renders are without grain. The profiles aren't released
+        yet.
+      </p>
+    </section>
+  </div>
+</Base>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-compare]');
+  if (root) {
+    const range = root.querySelector('input')!;
+    const nameTag = root.querySelector('[data-stock-name]')!;
+    const note = document.querySelector('[data-stock-note]')!;
+    const notes: Record<string, string> = {
+      portra400: 'Kodak. The gentlest of the three.',
+      gold200: 'Kodak. Warmer, with more yellow.',
+      superia400: 'Fujifilm. Cooler, with greener foliage and stronger blue skies.',
+    };
+    range.addEventListener('input', () => root.style.setProperty('--pos', `${range.value}%`));
+
+    const pick = (attr: string, value: string) => {
+      document.querySelectorAll<HTMLButtonElement>(`[${attr}]`).forEach((b) =>
+        b.setAttribute('aria-checked', String(b.getAttribute(attr) === value)),
+      );
+    };
+    document.querySelectorAll<HTMLButtonElement>('[data-pick-stock]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const id = b.dataset.pickStock!;
+        pick('data-pick-stock', id);
+        root.querySelectorAll('img.film').forEach((im) => im.classList.toggle('on', (im as HTMLElement).dataset.stock === id));
+        nameTag.textContent = b.dataset.name!;
+        note.textContent = notes[id];
+      }),
+    );
+    document.querySelectorAll<HTMLButtonElement>('[data-pick-frame]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const id = b.dataset.pickFrame!;
+        pick('data-pick-frame', id);
+        root.querySelectorAll<HTMLElement>('.frame').forEach((f) => f.classList.toggle('on', f.dataset.frame === id));
+      }),
+    );
+  }
+</script>
+
+<style>
+  .wrap { max-width: 1152px; margin: 0 auto; }
+  .intro { margin-bottom: 40px; }
+  h1 { font-size: 20px; margin-bottom: 12px; }
+  .intro p { max-width: 60ch; margin: 0; font-size: 16px; line-height: 1.7; color: var(--secondary); }
+
+  .compare { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: rgb(28 28 26 / 0.04); user-select: none; }
+  .frame { position: absolute; inset: 0; opacity: 0; transition: opacity 500ms var(--ease); }
+  .frame.on { opacity: 1; }
+  .frame :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .frame :global(img.film) { clip-path: inset(0 0 0 var(--pos)); opacity: 0; transition: opacity 400ms var(--ease); }
+  .frame :global(img.film.on) { opacity: 1; }
+  .handle { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 1px; background: rgb(255 255 255 / 0.9); box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.2); pointer-events: none; }
+  .handle::after { content: ''; position: absolute; top: 50%; left: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; border: 1px solid rgb(255 255 255 / 0.9); background: rgb(0 0 0 / 0.15); backdrop-filter: blur(2px); }
+  .tag { position: absolute; bottom: 12px; font-size: 12px; color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.5); pointer-events: none; }
+  .tag.left { left: 12px; }
+  .tag.right { right: 12px; }
+  input[type='range'] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+  .compare:has(input:focus-visible) { outline: 1px solid var(--ink); outline-offset: 4px; }
+
+  .controls { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-top: 16px; flex-wrap: wrap; }
+  .stocks { display: flex; gap: 24px; }
+  .stocks button { font: inherit; font-size: 14px; background: none; border: 0; padding: 4px 0; color: var(--muted); cursor: pointer; border-bottom: 1px solid transparent; transition: color 180ms var(--ease), border-color 180ms var(--ease); }
+  .stocks button:hover { color: var(--ink); }
+  .stocks button[aria-checked='true'] { color: var(--ink); border-bottom-color: var(--ink); }
+  .frames { display: flex; gap: 8px; }
+  .frames button { width: 64px; aspect-ratio: 3 / 2; padding: 0; border: 0; background: none; cursor: pointer; opacity: 0.5; transition: opacity 180ms var(--ease); outline-offset: 2px; }
+  .frames button:hover, .frames button[aria-checked='true'] { opacity: 1; }
+  .frames :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .note { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+
+  .how { margin-top: 80px; max-width: 640px; }
+  h2 { font-size: 16px; margin-bottom: 16px; }
+  ol { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 16px; }
+  li { font-size: 15px; line-height: 1.65; color: var(--secondary); }
+  li span { color: var(--ink); font-weight: 500; }
+  .fine { margin-top: 32px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) { .frame, .frame :global(img.film) { transition: none; } }
+  @media (max-width: 640px) {
+    .controls { flex-direction: column; align-items: flex-start; }
+    .frames button { width: 56px; }
+    .how { margin-top: 56px; }
+  }
+</style>
