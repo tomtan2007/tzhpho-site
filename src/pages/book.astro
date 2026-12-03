@@ -5,7 +5,8 @@ import { site } from '../data/site';
 // Booking request, written as a letter with blanks to fill in.
 // Sending: with site.formEndpoint set (Formspree), the request is emailed
 // straight to Tom. Without it, the button opens the visitor's email app with
-// the letter already written. Edit the choices below to change the dropdowns.
+// the letter already written. Edit the choices below to change the menus;
+// each choice has to read naturally inside its sentence.
 const shoots = [
   'club event',
   'sports game',
@@ -14,14 +15,14 @@ const shoots = [
   'concert or performance',
   'party or celebration',
 ];
-const lengths = ['about an hour', 'two to three hours', 'half a day', 'a full day', "I'm not sure yet"];
+const lengths = ['about an hour', 'two to three hours', 'half a day', 'a full day'];
 const wants = [
   'a set of edited photos',
-  'a few hero shots for social media',
+  'a few shots for social media',
   'photos for a website or print',
-  "whatever you think works best",
+  'whatever you think works best',
 ];
-const sources = ['Instagram', 'a friend', 'a club', 'this website', 'somewhere else'];
+const sources = ['Instagram', 'a friend', 'a club', 'this website'];
 const sending = Boolean(site.formEndpoint);
 ---
 
@@ -44,20 +45,20 @@ const sending = Boolean(site.formEndpoint);
         <p class="salute">Hi Tom,</p>
 
         <p>
-          I'd like to book a{' '}
+          I'd like to book <span data-article>a</span>{' '}
           <span class="blank">
-            <select name="shoot" required aria-label="Kind of shoot" data-other="shoot_other">
-              <option value="" disabled selected>kind of shoot</option>
+            <select name="shoot" required aria-label="Kind of shoot" data-placeholder="kind of shoot" data-other="shoot_other">
+              <option value=""></option>
               {shoots.map((s) => <option>{s}</option>)}
-              <option value="other">something else</option>
+              <option value="other">something else…</option>
             </select>
-          </span><span class="blank other" hidden>
+          </span><span class="blank" hidden>
             <input name="shoot_other" placeholder="describe it" aria-label="Describe the shoot" />
           </span>{' '}
           for{' '}
-          <span class="blank"><input name="for" placeholder="your club, team or name" aria-label="Who the shoot is for" required /></span>{' '}
+          <span class="blank"><input name="for" placeholder="your club, team or name" aria-label="Who it's for" required /></span>{' '}
           on{' '}
-          <span class="blank"><input name="date" type="date" aria-label="Date" required /></span>{' '}
+          <span class="blank"><input name="date" type="date" aria-label="Date" data-placeholder="a date" required /></span>{' '}
           at{' '}
           <span class="blank"><input name="place" placeholder="where it is" aria-label="Location" required /></span>.
         </p>
@@ -65,14 +66,15 @@ const sending = Boolean(site.formEndpoint);
         <p>
           It should take{' '}
           <span class="blank">
-            <select name="length" aria-label="How long">
-              {lengths.map((l, i) => <option selected={i === 4}>{l}</option>)}
+            <select name="duration" aria-label="How long it takes" data-placeholder="how long">
+              <option value=""></option>
+              {lengths.map((l) => <option>{l}</option>)}
             </select>
-          </span>,
-          and I'm hoping for{' '}
+          </span>, and I'm hoping for{' '}
           <span class="blank">
-            <select name="want" aria-label="What you'd like back">
-              {wants.map((w, i) => <option selected={i === 0}>{w}</option>)}
+            <select name="want" aria-label="What you'd like back" data-placeholder="what you'd like back">
+              <option value=""></option>
+              {wants.map((w) => <option>{w}</option>)}
             </select>
           </span>.
         </p>
@@ -80,21 +82,24 @@ const sending = Boolean(site.formEndpoint);
         <p>
           I found you through{' '}
           <span class="blank">
-            <select name="source" aria-label="How you found me">
-              {sources.map((s, i) => <option selected={i === 0}>{s}</option>)}
+            <select name="source" aria-label="How you found me" data-placeholder="somewhere" data-other="source_other">
+              <option value=""></option>
+              {sources.map((s) => <option>{s}</option>)}
+              <option value="other">somewhere else…</option>
             </select>
+          </span><span class="blank" hidden>
+            <input name="source_other" placeholder="where" aria-label="Where you found me" />
           </span>.
         </p>
 
         <label class="notes">
           <span class="sr">Anything else</span>
-          <textarea name="notes" rows="3" placeholder="Anything else I should know (optional): the schedule, the vibe, shots you have in mind…"></textarea>
+          <textarea name="notes" rows="3" placeholder="Anything else I should know? The schedule, the vibe, shots you have in mind. Optional."></textarea>
         </label>
 
         <p class="sign">
           Thanks,<br />
-          <span class="blank"><input name="name" placeholder="your name" autocomplete="name" aria-label="Your name" required /></span>
-          <br />
+          <span class="blank"><input name="name" placeholder="your name" autocomplete="name" aria-label="Your name" required /></span><br />
           <span class="blank"><input name="email" type="email" placeholder="your email" autocomplete="email" aria-label="Your email" required /></span>
         </p>
 
@@ -117,91 +122,293 @@ const sending = Boolean(site.formEndpoint);
       </div>
     </div>
   </section>
+
+  <div class="picker" role="listbox" hidden data-picker tabindex="-1"></div>
+  <div class="scrim" hidden data-scrim></div>
 </Base>
 
 <script>
   const form = document.querySelector<HTMLFormElement>('[data-letter]');
-  if (form) {
+  const menu = document.querySelector<HTMLElement>("[data-picker]");
+  const scrim = document.querySelector<HTMLElement>('[data-scrim]');
+  if (form && menu && scrim) {
+    form.classList.add('enhanced');
     const status = form.querySelector<HTMLElement>('[data-status]')!;
     const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
-    const fields = [...form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('.blank input, .blank select')];
+    const article = form.querySelector<HTMLElement>('[data-article]')!;
+    const sheet = matchMedia('(max-width: 734px)');
+    const chevron = '<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>';
 
-    // Each blank grows and shrinks to fit what's in it, like a word on the line.
+    // ---- sizing: every blank is as wide as the words in it -------------------
     const ruler = document.createElement('span');
     ruler.className = 'ruler';
     form.append(ruler);
-    const fit = (el: HTMLInputElement | HTMLSelectElement) => {
-      const text =
-        el instanceof HTMLSelectElement
-          ? el.options[el.selectedIndex]?.text ?? ''
-          : el.type === 'date'
-            ? '00/00/0000'
-            : el.value || el.placeholder;
+    const measure = (text: string, bold: boolean) => {
+      ruler.classList.toggle('bold', bold);
       ruler.textContent = text;
-      const extra = el instanceof HTMLSelectElement ? 30 : el.type === 'date' ? 40 : 4;
-      el.style.width = `${Math.ceil(ruler.getBoundingClientRect().width) + extra}px`;
+      return Math.ceil(ruler.getBoundingClientRect().width);
     };
-    fields.forEach((el) => {
-      fit(el);
-      el.addEventListener('input', () => { fit(el); el.closest('.blank')?.classList.remove('bad'); });
-      el.addEventListener('change', () => fit(el));
-    });
-    document.fonts?.ready.then(() => fields.forEach(fit));
+    const fitInput = (el: HTMLInputElement) => {
+      el.style.width = `${(el.value ? measure(el.value, true) : measure(el.placeholder, false)) + 3}px`;
+    };
 
-    // "something else" opens a blank to describe it
-    form.querySelectorAll<HTMLSelectElement>('select[data-other]').forEach((sel) => {
-      const box = form.querySelector<HTMLElement>(`[name="${sel.dataset.other}"]`)!.closest<HTMLElement>('.blank')!;
-      const input = box.querySelector('input')!;
-      sel.addEventListener('change', () => {
-        const on = sel.value === 'other';
-        box.hidden = !on;
-        input.required = on;
-        if (on) { fit(input); input.focus(); }
+    // ---- choice blanks: the <select> stays as the form value; a button shows it
+    type Choice = { select: HTMLSelectElement; face: HTMLButtonElement; label: HTMLElement; other?: HTMLInputElement };
+    const choices: Choice[] = [];
+    let open: Choice | null = null;
+    let active = 0;
+
+    const faceFor = (el: HTMLSelectElement | HTMLInputElement, text: string) => {
+      const face = document.createElement('button');
+      face.type = 'button';
+      face.className = 'face';
+      face.setAttribute('aria-label', el.getAttribute('aria-label') ?? '');
+      face.innerHTML = `<span class="label"></span>${chevron}`;
+      face.querySelector('.label')!.textContent = text;
+      el.after(face);
+      el.tabIndex = -1;
+      el.setAttribute('aria-hidden', 'true');
+      return face;
+    };
+
+    const paint = (c: Choice) => {
+      const v = c.select.value;
+      const text = v ? c.select.options[c.select.selectedIndex].text : c.select.dataset.placeholder!;
+      c.label.textContent = text;
+      c.face.classList.toggle('empty', !v);
+      c.face.setAttribute('aria-label', `${c.select.getAttribute('aria-label')}: ${v ? text : 'not chosen'}`);
+      if (c.select.name === 'shoot') {
+        const word = v === 'other' ? (c.other?.value ?? '') : v;
+        article.textContent = /^[aeiou]/i.test(word) ? 'an' : 'a';
+      }
+      // "something else…" trades the button for a text blank in the same spot
+      if (c.other) {
+        const otherBox = c.other.closest<HTMLElement>('.blank')!;
+        const isOther = v === 'other';
+        otherBox.hidden = !isOther;
+        c.face.closest<HTMLElement>('.blank')!.hidden = isOther;
+        c.other.required = isOther && c.select.required;
+      }
+    };
+
+    const options = (c: Choice) => [...c.select.options].filter((o) => o.value !== '');
+
+    const place = (c: Choice) => {
+      if (sheet.matches) { menu.style.cssText = ''; return; }
+      const r = c.face.getBoundingClientRect();
+      menu.style.left = '0px';
+      menu.style.top = '0px';
+      const m = menu.getBoundingClientRect();
+      const left = Math.min(Math.max(12, r.left - 10), innerWidth - m.width - 12);
+      const below = r.bottom + 8;
+      const top = below + m.height > innerHeight - 12 ? Math.max(12, r.top - m.height - 8) : below;
+      menu.style.left = `${left + scrollX}px`;
+      menu.style.top = `${top + scrollY}px`;
+    };
+
+    const highlight = (i: number) => {
+      const items = [...menu.querySelectorAll<HTMLElement>('[role="option"]')];
+      active = (i + items.length) % items.length;
+      items.forEach((el, k) => el.classList.toggle('active', k === active));
+      menu.setAttribute('aria-activedescendant', items[active].id);
+      items[active].scrollIntoView({ block: 'nearest' });
+    };
+
+    const close = (refocus = true) => {
+      if (!open) return;
+      const c = open;
+      open = null;
+      menu.hidden = true;
+      scrim.hidden = true;
+      menu.classList.remove('in');
+      c.face.setAttribute('aria-expanded', 'false');
+      if (refocus) c.face.focus();
+    };
+
+    const choose = (c: Choice, value: string) => {
+      c.select.value = value;
+      c.face.closest('.blank')?.classList.remove('bad');
+      paint(c);
+      close(value !== 'other');
+      if (value === 'other' && c.other) { fitInput(c.other); c.other.focus(); }
+    };
+
+    const show = (c: Choice, byKeys = false) => {
+      if (open) close(false);
+      open = c;
+      const opts = options(c);
+      menu.innerHTML = '';
+      menu.setAttribute('aria-label', c.select.getAttribute('aria-label') ?? '');
+      const title = document.createElement('p');
+      title.className = 'menu-title';
+      title.textContent = c.select.getAttribute('aria-label') ?? '';
+      menu.append(title);
+      opts.forEach((o, k) => {
+        if (o.value === 'other') menu.append(document.createElement('hr'));
+        const item = document.createElement('div');
+        item.setAttribute('role', 'option');
+        item.id = `opt-${c.select.name}-${k}`;
+        item.className = 'opt';
+        item.setAttribute('aria-selected', String(o.selected && o.value !== ''));
+        item.innerHTML = `<svg class="tick" viewBox="0 0 14 11" aria-hidden="true"><path d="M1.5 5.5l3.8 3.8L12.5 1.5"/></svg><span></span>`;
+        item.querySelector('span')!.textContent = o.text;
+        item.addEventListener('click', () => choose(c, o.value));
+        item.addEventListener('pointermove', () => { if (active !== k) highlight(k); });
+        menu.append(item);
       });
+      menu.hidden = false;
+      scrim.hidden = !sheet.matches;
+      place(c);
+      requestAnimationFrame(() => menu.classList.add('in'));
+      c.face.setAttribute('aria-expanded', 'true');
+      const current = opts.findIndex((o) => o.selected && o.value !== '');
+      // a pointer opens with nothing lit unless something is already chosen
+      if (current >= 0 || byKeys) highlight(Math.max(0, current));
+      else { active = -1; menu.removeAttribute('aria-activedescendant'); }
+      menu.focus({ preventScroll: true });
+    };
+
+    let typed = '';
+    let typedAt = 0;
+    menu.addEventListener('keydown', (e) => {
+      if (!open) return;
+      const items = menu.querySelectorAll('[role="option"]');
+      const opts = options(open);
+      if (e.key === 'ArrowDown') { e.preventDefault(); highlight(active + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); highlight(active < 0 ? items.length - 1 : active - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); highlight(0); }
+      else if (e.key === 'End') { e.preventDefault(); highlight(items.length - 1); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (active >= 0) choose(open, opts[active].value); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(); }
+      else if (e.key === 'Tab') { close(); }
+      else if (e.key.length === 1) {
+        // type a letter to jump, like a native menu
+        typed = Date.now() - typedAt > 700 ? e.key : typed + e.key;
+        typedAt = Date.now();
+        const hit = opts.findIndex((o) => o.text.toLowerCase().startsWith(typed.toLowerCase()));
+        if (hit >= 0) highlight(hit);
+      }
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (open && !menu.contains(e.target as Node) && !open.face.contains(e.target as Node)) close(false);
+    });
+    addEventListener('resize', () => { if (open) place(open); });
+    scrim.addEventListener('click', () => close());
+
+    form.querySelectorAll<HTMLSelectElement>('.blank select').forEach((select) => {
+      const face = faceFor(select, '');
+      face.setAttribute('aria-haspopup', 'listbox');
+      face.setAttribute('aria-expanded', 'false');
+      const other = select.dataset.other
+        ? form.querySelector<HTMLInputElement>(`[name="${select.dataset.other}"]`)!
+        : undefined;
+      const c: Choice = { select, face, label: face.querySelector('.label')!, other };
+      choices.push(c);
+      face.addEventListener('click', (e) => (open === c ? close() : show(c, e.detail === 0)));
+      // keep the label in step if the browser restores or autofills the value
+      select.addEventListener('change', () => paint(c));
+      face.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); show(c, true); }
+      });
+      if (other) {
+        // a small chevron after the typed answer goes back to the list
+        const back = document.createElement('button');
+        back.type = 'button';
+        back.className = 'face reopen';
+        back.setAttribute('aria-label', 'Choose from the list instead');
+        back.innerHTML = chevron;
+        other.after(back);
+        back.addEventListener('click', (e) => { select.value = ''; paint(c); show(c, e.detail === 0); });
+        other.addEventListener('input', () => paint(c));
+        // an emptied "something else" goes back to the menu
+        other.addEventListener('blur', () => {
+          if (!other.value.trim() && select.value === 'other') {
+            select.value = '';
+            paint(c);
+          }
+        });
+      }
+      paint(c);
     });
 
-    const val = (n: string) => (form.elements.namedItem(n) as HTMLInputElement | null)?.value.trim() ?? '';
-    const prettyDate = (v: string) => {
+    // ---- the date: shown as words ("Saturday, March 14"), picked with the system calendar
+    const date = form.querySelector<HTMLInputElement>('input[type="date"]')!;
+    const today = new Date();
+    date.min = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const dateFace = faceFor(date, date.dataset.placeholder!);
+    dateFace.classList.add('date', 'empty');
+    dateFace.innerHTML = `<span class="label">${date.dataset.placeholder}</span><svg class="cal" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="12" rx="2.5"/><path d="M1.5 6.5h13M5 1v3M11 1v3"/></svg>`;
+    const prettyDate = (v: string, withYear = false) => {
       if (!v) return '';
       const [y, m, d] = v.split('-').map(Number);
-      return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+      const when = new Date(y, m - 1, d);
+      const sameYear = when.getFullYear() === today.getFullYear();
+      return when.toLocaleDateString('en-US', {
+        weekday: 'long', month: 'long', day: 'numeric',
+        ...(withYear || !sameYear ? { year: 'numeric' } : {}),
+      });
     };
+    const paintDate = () => {
+      dateFace.querySelector('.label')!.textContent = date.value ? prettyDate(date.value) : date.dataset.placeholder!;
+      dateFace.classList.toggle('empty', !date.value);
+      dateFace.setAttribute('aria-label', `Date: ${date.value ? prettyDate(date.value, true) : 'not chosen'}`);
+      dateFace.closest('.blank')?.classList.remove('bad');
+    };
+    date.addEventListener('change', paintDate);
+    date.addEventListener('input', paintDate);
+    dateFace.addEventListener('click', () => {
+      try { date.showPicker(); }
+      catch { date.classList.add('fallback'); date.removeAttribute('aria-hidden'); date.tabIndex = 0; dateFace.hidden = true; date.focus(); }
+    });
+    paintDate();
+
+    // ---- text blanks
+    const texts = [...form.querySelectorAll<HTMLInputElement>('.blank input:not([type="date"])')];
+    texts.forEach((el) => {
+      fitInput(el);
+      el.addEventListener('input', () => { fitInput(el); el.closest('.blank')?.classList.remove('bad'); });
+    });
+    document.fonts?.ready.then(() => texts.forEach(fitInput));
+
+    // ---- the letter that gets sent
+    const val = (n: string) => (form.elements.namedItem(n) as HTMLInputElement | null)?.value.trim() ?? '';
+    const pick = (n: string) => (val(n) === 'other' ? val(`${n}_other`) : val(n));
     const compose = () => {
-      const shoot = val('shoot') === 'other' ? val('shoot_other') : val('shoot');
+      const shoot = pick('shoot');
       const a = /^[aeiou]/i.test(shoot) ? 'an' : 'a';
       const lines = [
         'Hi Tom,',
         '',
-        `I'd like to book ${a} ${shoot} for ${val('for')} on ${prettyDate(val('date'))} at ${val('place')}.`,
-        `It should take ${val('length')}, and I'm hoping for ${val('want')}.`,
-        `I found you through ${val('source')}.`,
+        `I'd like to book ${a} ${shoot} for ${val('for')} on ${prettyDate(val('date'), true)} at ${val('place')}.`,
       ];
+      const length = val('duration') ? `It should take ${val('duration')}` : "I'm not sure yet how long it'll take";
+      const want = val('want') ? `I'm hoping for ${val('want')}` : "I'm open on what you send back";
+      lines.push(`${length}, and ${want}.`);
+      if (pick('source')) lines.push(`I found you through ${pick('source')}.`);
       if (val('notes')) lines.push('', val('notes'));
       lines.push('', 'Thanks,', val('name'), val('email'));
-      const subject = `Booking request: ${shoot}, ${prettyDate(val('date')).replace(/^\w+, /, '')}`;
-      return { subject, body: lines.join('\n') };
+      return { subject: `Booking request: ${shoot}, ${prettyDate(val('date'), true).replace(/^\w+, /, '')}`, body: lines.join('\n') };
     };
 
-    // Point at the first empty blank instead of a generic error.
+    // ---- point at the first empty blank, in the order they're read
     const check = () => {
-      let first: HTMLElement | null = null;
-      fields.forEach((el) => {
-        const box = el.closest<HTMLElement>('.blank')!;
-        const bad = !box.hidden && !el.checkValidity();
+      const blanks = [...form.querySelectorAll<HTMLElement>('.blank')].filter((b) => !b.hidden);
+      let first: { box: HTMLElement; el: HTMLInputElement | HTMLSelectElement } | null = null;
+      blanks.forEach((box) => {
+        const el = box.querySelector<HTMLInputElement | HTMLSelectElement>('input, select')!;
+        const bad = !el.checkValidity() || (el.required && !el.value.trim());
         box.classList.toggle('bad', bad);
-        if (bad && !first) first = el;
+        if (bad && !first) first = { box, el };
       });
-      if (first) {
-        (first as HTMLElement).focus();
-        const label = (first as HTMLElement).getAttribute('aria-label')?.toLowerCase() ?? 'that blank';
-        status.textContent = (first as HTMLInputElement).type === 'email' && (first as HTMLInputElement).value
-          ? 'That email address looks incomplete.'
-          : `Fill in ${label} to send this.`;
-        status.classList.add('err');
-        return false;
-      }
-      status.classList.remove('err');
-      return true;
+      if (!first) { status.classList.remove('err'); return true; }
+      const { box, el } = first as { box: HTMLElement; el: HTMLInputElement | HTMLSelectElement };
+      (box.querySelector<HTMLElement>('.face:not([hidden])') ?? el).focus();
+      const name = (el.getAttribute('aria-label') ?? 'that blank').toLowerCase();
+      status.textContent = el instanceof HTMLInputElement && el.type === 'email' && el.value
+        ? "That email address is missing something. Check it and send again."
+        : `Fill in ${name} to send this.`;
+      status.classList.add('err');
+      return false;
     };
 
     form.addEventListener('submit', async (e) => {
@@ -212,6 +419,7 @@ const sending = Boolean(site.formEndpoint);
       if (form.dataset.sending !== 'form') {
         const to = ['tomtan', 'umich.edu'].join('@');
         location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        status.classList.remove('err');
         status.textContent = 'Your email app should open with the request written. Press send there.';
         return;
       }
@@ -219,6 +427,7 @@ const sending = Boolean(site.formEndpoint);
       form.querySelector<HTMLInputElement>('[data-subject]')!.value = subject;
       form.querySelector<HTMLInputElement>('[data-message]')!.value = body;
       submit.disabled = true;
+      status.classList.remove('err');
       status.textContent = 'Sending…';
       try {
         const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
@@ -238,62 +447,82 @@ const sending = Boolean(site.formEndpoint);
   }
 </script>
 
-<style>
+<style is:global>
   .top { max-width: calc(var(--wide) + 2 * var(--edge)); margin: 0 auto; padding: 64px var(--edge) 56px; }
   .top .headline { font-size: 80px; line-height: 1.05; letter-spacing: -0.015em; }
   .lede { font-size: 28px; line-height: 1.14; letter-spacing: 0.007em; color: var(--secondary); margin: 10px 0 0; max-width: 24em; }
 
   .letter, .done {
+    --size: 28px;
     max-width: 860px;
     margin: 0 auto;
     background: var(--bg);
     border-radius: 28px;
     padding: 64px 72px 56px;
   }
-  .letter p, .notes { font-family: var(--display); font-size: 28px; line-height: 1.9; letter-spacing: 0.007em; margin: 0 0 20px; }
+  .letter p, .notes { font-family: var(--display); font-size: var(--size); line-height: 1.9; letter-spacing: 0.007em; margin: 0 0 20px; }
   .salute { margin-bottom: 28px !important; }
 
-  /* A blank: an underlined slot that reads as part of the sentence */
-  .blank { display: inline-block; vertical-align: baseline; position: relative; }
+  /* A blank: words in blue, sitting on one shared underline height */
+  .blank { display: inline; white-space: nowrap; }
   .blank[hidden] { display: none; }
-  .blank.other { margin-left: 0.35em; }
-  .blank input, .blank select {
+  .blank input,
+  .blank select,
+  .face {
     font: inherit;
     font-weight: 600;
+    line-height: 1.25;
     color: var(--blue);
     background: transparent;
     border: 0;
-    border-bottom: 2px solid rgb(0 113 227 / 0.35);
+    border-bottom: 2px solid rgb(0 113 227 / 0.3);
     border-radius: 0;
-    padding: 0 2px;
-    min-width: 3ch;
+    padding: 0 1px 1px;
+    margin: 0;
+    vertical-align: baseline;
     max-width: 100%;
-    line-height: 1.3;
-    transition: border-color 200ms var(--ease);
+    transition: border-color 200ms var(--ease), background-color 200ms var(--ease);
   }
-  .blank select {
-    appearance: none;
+  .blank input::placeholder { color: var(--muted); font-weight: 400; opacity: 1; }
+  .blank input:focus { outline: none; border-bottom-color: var(--blue); }
+  .blank input:hover { border-bottom-color: rgb(0 113 227 / 0.6); }
+
+  /* choice and date blanks are buttons that read like words */
+  .face {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.28em;
     cursor: pointer;
-    padding-right: 26px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%230071e3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-size: 14px;
-    background-position: right 4px center;
+    text-align: left;
+    border-radius: 6px 6px 0 0;
   }
-  .blank select:has(option[value='']:checked) { color: var(--muted); font-weight: 400; }
-  .blank input::placeholder { color: var(--muted); font-weight: 400; }
-  .blank input:focus, .blank select:focus { outline: none; border-bottom-color: var(--blue); }
-  .blank input:focus-visible, .blank select:focus-visible { background-color: rgb(0 113 227 / 0.06); }
-  .blank.bad input, .blank.bad select { border-bottom-color: #e30000; }
-  .blank input[type='date'] { color-scheme: light; }
-  .blank input[type='date']:invalid { color: var(--muted); font-weight: 400; }
+  .face:hover { background-color: rgb(0 113 227 / 0.06); border-bottom-color: rgb(0 113 227 / 0.6); }
+  .face:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .face[aria-expanded='true'] { background-color: rgb(0 113 227 / 0.08); border-bottom-color: var(--blue); }
+  .face svg { width: 0.5em; height: 0.5em; flex: none; align-self: center; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 250ms var(--ease); }
+  .face[aria-expanded='true'] svg { transform: rotate(180deg); }
+  .face.date svg { width: 0.62em; height: 0.62em; stroke-width: 1.4; }
+  .face.reopen { padding: 0 4px 1px; margin-left: 2px; }
+  .face.empty { color: var(--muted); font-weight: 400; border-bottom-color: var(--hairline); }
+  .face.empty svg { color: var(--blue); }
+
+  /* the real controls stay in the form for sending, out of sight */
+  .enhanced .blank select,
+  .enhanced .blank input[type='date']:not(.fallback) { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; padding: 0; border: 0; }
+  /* where the picker is anchored: the date input sits under its face */
+  .enhanced .blank:has(input[type='date']) { position: relative; }
+  .enhanced .blank input[type='date']:not(.fallback) { left: 0; bottom: 0; width: 100%; }
+  /* without JS, plain selects still work */
+  .blank select { appearance: auto; }
+  .blank.bad input, .blank.bad .face { border-bottom-color: #e30000; }
+  .blank.bad .face.empty, .blank.bad input::placeholder { color: #c4314b; }
 
   .notes { display: block; }
   .notes textarea {
     display: block;
     width: 100%;
     font: inherit;
-    font-size: 21px;
+    font-size: 19px;
     line-height: 1.5;
     color: var(--ink);
     background: var(--bg-alt);
@@ -301,7 +530,7 @@ const sending = Boolean(site.formEndpoint);
     border-radius: 14px;
     padding: 16px 18px;
     resize: vertical;
-    transition: border-color 200ms var(--ease), box-shadow 200ms var(--ease);
+    transition: border-color 200ms var(--ease), box-shadow 200ms var(--ease), background 200ms var(--ease);
   }
   .notes textarea::placeholder { color: var(--muted); }
   .notes textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 4px rgb(0 113 227 / 0.2); background: var(--bg); }
@@ -310,26 +539,95 @@ const sending = Boolean(site.formEndpoint);
   .send { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--hairline); }
   .send .pill { font: inherit; font-size: 17px; cursor: pointer; }
   .send .pill:disabled { opacity: 0.5; cursor: default; }
-  .status { font-family: var(--sans) !important; font-size: 14px !important; line-height: 1.43 !important; color: var(--secondary); margin: 0 !important; flex: 1; min-width: 200px; }
-  .status.err { color: #e30000; }
+  .letter .status { font-family: var(--sans); font-size: 14px; line-height: 1.43; color: var(--secondary); margin: 0; flex: 1; min-width: 200px; }
+  .letter .status.err { color: #e30000; }
 
   .done { text-align: center; padding: 80px 40px; }
   .done:focus { outline: none; }
   .done h2 { font-size: 48px; line-height: 1.08; font-weight: 600; }
   .done p { font-size: 21px; color: var(--secondary); margin: 12px 0 24px; }
 
+  /* The menu: a floating card in the letter's own type */
+  .picker {
+    position: absolute;
+    z-index: 60;
+    min-width: 260px;
+    max-width: min(420px, calc(100vw - 24px));
+    max-height: min(420px, 70vh);
+    overflow-y: auto;
+    padding: 6px;
+    background: rgb(255 255 255 / 0.88);
+    backdrop-filter: saturate(180%) blur(24px);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    border: 1px solid rgb(0 0 0 / 0.08);
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgb(0 0 0 / 0.16), 0 2px 8px rgb(0 0 0 / 0.06);
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+    transform-origin: top left;
+    transition: opacity 160ms var(--ease), transform 200ms var(--ease);
+  }
+  .picker.in { opacity: 1; transform: none; }
+  .picker:focus { outline: none; }
+  .picker .menu-title { display: none; }
+  .picker .opt {
+    display: grid;
+    grid-template-columns: 18px 1fr;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px 10px 10px;
+    border-radius: 10px;
+    font-size: 17px;
+    line-height: 1.3;
+    letter-spacing: -0.022em;
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+  }
+  .picker .opt.active { background: var(--blue); color: #fff; }
+  .picker .opt span::first-letter { text-transform: uppercase; }
+  .picker .tick { width: 14px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; visibility: hidden; }
+  .picker .opt[aria-selected='true'] .tick { visibility: visible; }
+  .picker .opt[aria-selected='true'] { font-weight: 600; }
+  .picker hr { border: 0; border-top: 1px solid var(--hairline); margin: 6px 10px; }
+
+  .scrim { position: fixed; inset: 0; z-index: 59; background: rgb(0 0 0 / 0.3); }
+
   .hp { position: absolute; left: -9999px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  :global(.ruler) { position: absolute; visibility: hidden; white-space: pre; font-family: var(--display); font-size: 28px; font-weight: 600; letter-spacing: 0.007em; }
+  .ruler { position: absolute; left: -9999px; top: 0; visibility: hidden; white-space: pre; font-family: var(--display); font-size: var(--size); letter-spacing: 0.007em; font-weight: 400; }
+  .ruler.bold { font-weight: 600; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .picker { transition: none; transform: none; }
+    .face svg { transition: none; }
+  }
 
   @media (max-width: 734px) {
     .top { padding-top: 40px; }
     .top .headline { font-size: 48px; }
     .lede { font-size: 21px; }
-    .letter, .done { padding: 36px 24px 32px; border-radius: 18px; }
-    .letter p, .notes { font-size: 21px; line-height: 1.95; }
-    :global(.ruler) { font-size: 21px; }
+    .letter, .done { --size: 21px; padding: 36px 24px 32px; border-radius: 18px; }
+    .letter p, .notes { line-height: 2; }
+    .blank { white-space: normal; }
     .notes textarea { font-size: 17px; }
     .done h2 { font-size: 32px; }
+
+    /* on phones the menu rises from the bottom as a sheet */
+    .picker {
+      position: fixed;
+      left: 8px !important;
+      right: 8px;
+      bottom: 8px;
+      top: auto !important;
+      max-width: none;
+      max-height: 70vh;
+      padding: 8px 8px 12px;
+      border-radius: 22px;
+      background: rgb(255 255 255 / 0.96);
+      transform: translateY(24px);
+    }
+    .picker .menu-title { display: block; margin: 8px 12px 6px; font-size: 13px; font-weight: 600; color: var(--secondary); }
+    .picker .opt { padding: 14px 14px 14px 10px; font-size: 19px; }
   }
 </style>
