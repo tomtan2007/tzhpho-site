@@ -25,7 +25,7 @@ const sizes = '(max-width: 1216px) 100vw, 1152px';
 <Base title="Film" description="Film looks for Lightroom, modelled from Kodak and Fujifilm datasheets rather than tuned by eye.">
   <div class="wrap">
     <header class="intro">
-      <h1 class="headline">Film, modelled.</h1>
+      <h1 class="headline">Film, modelled</h1>
       <p>
         Most film presets are someone's taste. These are built from the manufacturers' own
         datasheets: each stock's characteristic curves and spectral sensitivities, run through a
@@ -134,7 +134,7 @@ const sizes = '(max-width: 1216px) 100vw, 1152px';
   .frame :global(img.film.on) { opacity: 1; }
   .handle { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 4px rgb(0 0 0 / 0.25); pointer-events: none; }
   .handle::after { content: ''; position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: rgb(255 255 255 / 0.72); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 2px 8px rgb(0 0 0 / 0.2); }
-  .tag { position: absolute; bottom: 16px; font-size: 12px; font-weight: 600; color: var(--ink); background: rgb(255 255 255 / 0.72); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 5px 11px; border-radius: 980px; pointer-events: none; }
+  .tag { position: absolute; bottom: 16px; font-size: 12px; font-weight: 600; color: var(--ink); background: rgb(255 255 255 / 0.72); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 4px 12px; border-radius: 980px; pointer-events: none; }
   .tag.left { left: 16px; }
   .tag.right { right: 16px; }
   input[type='range'] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
@@ -142,10 +142,10 @@ const sizes = '(max-width: 1216px) 100vw, 1152px';
 
   .controls { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-top: 24px; flex-wrap: wrap; }
   /* segmented control */
-  .stocks { display: inline-flex; padding: 3px; border-radius: 980px; background: #e8e8ed; }
-  .stocks button { font: inherit; font-size: 14px; letter-spacing: -0.016em; background: none; border: 0; padding: 7px 18px; border-radius: 980px; color: var(--ink); cursor: pointer; transition: background 200ms var(--ease), box-shadow 200ms var(--ease); }
+  .stocks { display: inline-flex; padding: 4px; border-radius: 980px; background: #e8e8ed; }
+  .stocks button { font: inherit; font-size: 14px; letter-spacing: -0.016em; background: none; border: 0; padding: 8px 20px; border-radius: 980px; color: var(--ink); cursor: pointer; transition: background 200ms var(--ease), box-shadow 200ms var(--ease); }
   .stocks button[aria-checked='true'] { background: var(--bg); box-shadow: 0 1px 4px rgb(0 0 0 / 0.14); font-weight: 600; }
-  .frames { display: flex; gap: 10px; }
+  .frames { display: flex; gap: 12px; }
   .frames button { width: 72px; aspect-ratio: 3 / 2; padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; background: none; cursor: pointer; opacity: 0.6; transition: opacity 200ms var(--ease), border-color 200ms var(--ease); }
   .frames button:hover { opacity: 1; }
   .frames button[aria-checked='true'] { opacity: 1; border-color: var(--blue); }
@@ -157,7 +157,7 @@ const sizes = '(max-width: 1216px) 100vw, 1152px';
   .steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
   .steps li { counter-increment: step; background: var(--bg-alt); border-radius: 18px; padding: 32px 28px 36px; font-size: 17px; line-height: 1.47; color: var(--secondary); }
   .steps li::before { content: counter(step); display: block; font-family: var(--display); font-size: 40px; font-weight: 600; line-height: 1; color: var(--ink); margin-bottom: 20px; }
-  .steps li span { display: block; font-family: var(--display); font-size: 21px; color: var(--ink); font-weight: 600; margin-bottom: 6px; }
+  .steps li span { display: block; font-family: var(--display); font-size: 21px; color: var(--ink); font-weight: 600; margin-bottom: 8px; }
   .fine { margin-top: 32px; max-width: 46em; font-size: 14px; line-height: 1.43; color: var(--secondary); }
 
   @media (prefers-reduced-motion: reduce) { .frame, .frame :global(img.film) { transition: none; } }
@@ -168,7 +168,7 @@ const sizes = '(max-width: 1216px) 100vw, 1152px';
     .intro p { font-size: 19px; }
     .compare { border-radius: 12px; }
     .controls { flex-direction: column; align-items: flex-start; }
-    .stocks button { padding: 7px 12px; }
+    .stocks button { padding: 8px 12px; }
     .frames button { width: 60px; }
     .how { margin-top: 80px; }
     h2 { font-size: 32px; }

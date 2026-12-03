@@ -2,7 +2,7 @@
 import { Image, getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Viewer from '../components/Viewer.astro';
-import { galleries, splitTitle } from '../data/galleries';
+import { galleries, splitTitle, seasonLabel } from '../data/galleries';
 import { photosIn, cameraLine } from '../data/photos';
 
 // Every photo, oldest season first. Academic seasons: W = Jan-Apr, S = May-Aug, F = Sep-Dec.
@@ -20,7 +20,6 @@ const flat = groups.flatMap((g) => g.items);
 const full = await Promise.all(flat.map((e) => getImage({ src: e.p, width: Math.min(2400, e.p.width), quality: 85 })));
 const exif = await Promise.all(flat.map((e) => cameraLine(e.p)));
 let n = 0;
-const label = { W: 'Winter', S: 'Summer', F: 'Fall' } as Record<string, string>;
 ---
 
 <Base title="Timeline" description="Every photograph, season by season.">
@@ -32,7 +31,7 @@ const label = { W: 'Winter', S: 'Summer', F: 'Fall' } as Record<string, string>;
 
     {groups.map((g) => (
       <section>
-        <h2>{label[g.season[0]]} 20{g.season.slice(1)}<span>{g.items.length} photos</span></h2>
+        <h2>{seasonLabel(g.season)}<span>{g.items.length} photos</span></h2>
         <div class="sheet">
           {g.items.map((e) => {
             const i = n++;
@@ -64,7 +63,7 @@ const label = { W: 'Winter', S: 'Summer', F: 'Fall' } as Record<string, string>;
   .wrap { max-width: calc(var(--wide) + 2 * var(--edge)); margin: 0 auto; padding: 0 var(--edge); }
   .intro { padding: 64px 0 24px; }
   .intro .headline { font-size: 80px; line-height: 1.05; letter-spacing: -0.015em; }
-  .lede { font-size: 28px; line-height: 1.14; letter-spacing: 0.007em; color: var(--secondary); margin: 10px 0 0; }
+  .lede { font-size: 28px; line-height: 1.14; letter-spacing: 0.007em; color: var(--secondary); margin: 12px 0 0; }
   section { padding-top: 56px; }
   h2 {
     position: sticky;
@@ -92,11 +91,11 @@ const label = { W: 'Winter', S: 'Summer', F: 'Fall' } as Record<string, string>;
     border-radius: 12px;
     overflow: hidden;
   }
-  .sheet img { width: 100%; height: 100%; object-fit: cover; transition: transform 600ms var(--ease); }
-  .sheet a:hover img { transform: scale(1.03); }
+  .sheet img { width: 100%; height: 100%; object-fit: cover; }
+  .sheet a { transition: opacity 200ms var(--ease); }
+  .sheet:hover a:not(:hover) { opacity: 0.72; }
   /* keeps a short last row from stretching across the page */
   .filler { flex-grow: 1000; flex-basis: 0; }
-  @media (prefers-reduced-motion: reduce) { .sheet img { transition: none; } .sheet a:hover img { transform: none; } }
   @media (max-width: 734px) {
     .intro { padding-top: 40px; }
     .intro .headline { font-size: 48px; }
