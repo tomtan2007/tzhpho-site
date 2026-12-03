@@ -97,10 +97,25 @@ export const galleries: Gallery[] = [
   },
 ];
 
-// "W26 // antelope canyons" -> { season: 'W26', name: 'antelope canyons' }
+// "W26 // antelope canyons" -> { season: 'W26', name: 'Antelope Canyons' }
+// Titles are typed in lowercase; the site shows them in title case.
 export function splitTitle(title: string): { season: string; name: string } {
   const m = title.match(/^\s*([A-Za-z]\d{2})\s*\/\/\s*(.+)$/);
-  return m ? { season: m[1].toUpperCase(), name: m[2] } : { season: '', name: title };
+  return m ? { season: m[1].toUpperCase(), name: titleCase(m[2]) } : { season: '', name: titleCase(title) };
+}
+
+const special: Record<string, string> = { umich: 'UMich' };
+const small = new Set(['a', 'an', 'and', 'at', 'by', 'for', 'in', 'of', 'on', 'the', 'to', 'under']);
+function titleCase(s: string): string {
+  return s
+    .split(' ')
+    .map((w, i) => {
+      const lower = w.toLowerCase();
+      if (special[lower]) return special[lower];
+      if (i > 0 && small.has(lower)) return lower;
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    })
+    .join(' ');
 }
 
 // "W26" -> "Winter 2026". Academic seasons: W = Jan-Apr, S = May-Aug, F = Sep-Dec.

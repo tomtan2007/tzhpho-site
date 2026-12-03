@@ -219,6 +219,34 @@ const pageTitle = title ? `${title} · TZHPHO` : 'TZHPHO';
   .more::after { content: ''; display: inline-block; width: 0.42em; height: 0.42em; margin-left: 0.3em; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: translateY(-0.08em) rotate(45deg); }
   .more:hover { text-decoration: underline; }
 
+  /* Sections: full-width bands that alternate white and light grey, with a
+     shared heading row (title left, a "see all" link right). */
+  .band { padding: 100px 0 110px; }
+  .band.alt { background: var(--bg-alt); }
+  .band-inner { max-width: calc(var(--wide) + 2 * var(--edge)); margin: 0 auto; padding: 0 var(--edge); }
+  .band-head { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; margin-bottom: 36px; }
+  .band-head h2 { font-size: 48px; line-height: 1.08; font-weight: 600; letter-spacing: -0.003em; }
+  .band-head .more { font-size: 17px; white-space: nowrap; }
+  @media (max-width: 1068px) { .band-head h2 { font-size: 40px; line-height: 1.1; } }
+  @media (max-width: 734px) {
+    .band { padding: 64px 0 72px; }
+    .band-head { flex-direction: column; gap: 10px; margin-bottom: 28px; }
+    .band-head h2 { font-size: 32px; line-height: 1.125; }
+  }
+
+  /* Framed photo: rounded, painted in the photo's own average colour while it loads */
+  .frame { display: block; position: relative; overflow: hidden; border-radius: 28px; background: var(--tint, var(--bg-alt)); }
+  .frame img { width: 100%; height: 100%; object-fit: cover; }
+  @media (max-width: 734px) { .frame { border-radius: 18px; } }
+
+  /* Media eases up into place as it scrolls into view (where supported). */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .settle { animation: settle linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+      @keyframes settle { from { opacity: 0.4; transform: translateY(40px) scale(0.97); } }
+    }
+  }
+
   /* Photo reveal */
   .js img.fade { opacity: 0; transition: opacity 800ms var(--ease); }
   .js img.fade.in { opacity: 1; }
@@ -289,5 +317,6 @@ const pageTitle = title ? `${title} · TZHPHO` : 'TZHPHO';
     .legal { flex-direction: column; }
   }
   /* Pages with a full-bleed ending (home) close the gap themselves */
-  main:has(> .flush-end) + .gfoot { margin-top: 0; }
+  main:has(> section.band:last-of-type) + .gfoot { margin-top: 0; }
+  main:has(> section.band.alt:last-of-type) + .gfoot .gfoot-inner { border-top: 1px solid var(--hairline); }
 </style>

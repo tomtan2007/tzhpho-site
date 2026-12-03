@@ -50,3 +50,21 @@ async function readLine(file: string): Promise<string> {
   if (t.ISO) parts.push(`ISO ${t.ISO}`);
   return parts.join(' · ');
 }
+
+// The photo's average colour, e.g. "rgb(182 120 84)". Frames paint it while
+// the photo loads, so the page never shows empty grey boxes.
+const tints = new Map<string, Promise<string>>();
+export function tintOf(img: ImageMetadata): Promise<string> {
+  const file = fileOf.get(img);
+  if (!file) return Promise.resolve('');
+  if (!tints.has(file)) {
+    tints.set(
+      file,
+      import('sharp')
+        .then(({ default: sharp }) => sharp(file).resize(1, 1, { fit: 'cover' }).removeAlpha().raw().toBuffer())
+        .then((b) => `rgb(${b[0]} ${b[1]} ${b[2]})`)
+        .catch(() => ''),
+    );
+  }
+  return tints.get(file)!;
+}

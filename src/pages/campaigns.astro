@@ -2,15 +2,18 @@
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import { galleries, groups, splitTitle, seasonLabel } from '../data/galleries';
-import { photosIn } from '../data/photos';
+import { photosIn, tintOf } from '../data/photos';
 
 // Every gallery, one scrolling shelf per group.
-const shelves = groups.map((group) => ({
+const shelves = await Promise.all(groups.map(async (group) => ({
   group,
-  items: galleries
+  items: await Promise.all(galleries
     .filter((g) => g.group === group)
-    .map((g) => ({ g, photo: photosIn(g.slug)[0], count: photosIn(g.slug).length, ...splitTitle(g.title) })),
-}));
+    .map(async (g) => {
+      const photo = photosIn(g.slug)[0];
+      return { g, photo, tint: photo ? await tintOf(photo) : '', count: photosIn(g.slug).length, ...splitTitle(g.title) };
+    })),
+})));
 ---
 
 <Base title="Campaigns" description="Every shoot by Tom Tan, grouped by where it happened.">
@@ -32,7 +35,7 @@ const shelves = groups.map((group) => ({
         {s.items.map((t, i) => (
           <li>
             <a class="card" href={`/${t.g.slug}`}>
-              <span class="photo">
+              <span class="photo" style={`--tint:${t.tint}`}>
                 {t.photo && <Image src={t.photo} alt="" class="fade" widths={[480, 800]} quality={78} sizes="400px" loading={k === 0 && i < 3 ? 'eager' : 'lazy'} />}
               </span>
               <span class="text">
@@ -128,7 +131,7 @@ const shelves = groups.map((group) => ({
     transition: box-shadow 300ms var(--ease), transform 300ms var(--ease);
   }
   .card:hover { box-shadow: 2px 4px 16px rgb(0 0 0 / 0.16); transform: scale(1.01); }
-  .photo { display: block; aspect-ratio: 4 / 5; background: var(--bg-alt); overflow: hidden; }
+  .photo { display: block; aspect-ratio: 4 / 5; background: var(--tint, var(--bg-alt)); overflow: hidden; }
   .photo :global(img) { width: 100%; height: 100%; object-fit: cover; }
   .text { display: grid; gap: 4px; padding: 22px 26px 28px; }
   .flag { font-size: 12px; font-weight: 600; color: var(--flag); }

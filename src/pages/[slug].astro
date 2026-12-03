@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro';
 import PhotoGrid from '../components/PhotoGrid.astro';
 import Viewer from '../components/Viewer.astro';
 import { galleries, splitTitle, seasonLabel, type Gallery } from '../data/galleries';
-import { photosIn } from '../data/photos';
+import { photosIn, tintOf } from '../data/photos';
 
 export function getStaticPaths() {
   return galleries.map((g, i) => ({
@@ -20,9 +20,10 @@ const neighbours = [
   prev && { dir: 'Previous', g: prev, ...splitTitle(prev.title), photo: photosIn(prev.slug)[0] },
   next && { dir: 'Next', g: next, ...splitTitle(next.title), photo: photosIn(next.slug)[0] },
 ].filter(Boolean) as { dir: string; g: Gallery; season: string; name: string; photo?: any }[];
+const tints = await Promise.all(neighbours.map((n) => (n.photo ? tintOf(n.photo) : '')));
 ---
 
-<Base title={g.title} image={photos[0]} description={g.caption.split('\n\n')[0]} stickyNav={false}>
+<Base title={name} image={photos[0]} description={g.caption.split('\n\n')[0]} stickyNav={false}>
   <nav class="localnav" aria-label="This gallery">
     <div class="ln-inner">
       <a class="ln-title" href="/campaigns" aria-label={`${name}, back to all campaigns`}>{name}</a>
@@ -44,12 +45,18 @@ const neighbours = [
     </div>
   </PhotoGrid>
 
-  <section class="pager" aria-label="More campaigns">
-    <h2>Keep looking.</h2>
+  <section class="band alt pager" aria-labelledby="pager-h">
+    <div class="band-inner">
+    <div class="band-head">
+      <h2 id="pager-h">Keep looking.</h2>
+      <a class="more" href="/campaigns">All campaigns</a>
+    </div>
     <div class="cards">
-      {neighbours.map((n) => (
+      {neighbours.map((n, k) => (
         <a class="card" href={`/${n.g.slug}`}>
-          {n.photo && <Image src={n.photo} alt="" widths={[640, 1000]} quality={75} sizes="(max-width: 734px) 100vw, 590px" loading="lazy" />}
+          <span class="frame" style={`--tint:${tints[k]}`}>
+            {n.photo && <Image src={n.photo} alt="" class="fade" widths={[640, 1000, 1400]} quality={78} sizes="(max-width: 734px) 100vw, 594px" loading="lazy" />}
+          </span>
           <span class="card-text">
             <span class="dir">{n.dir}</span>
             <span class="name">{n.name}</span>
@@ -58,7 +65,7 @@ const neighbours = [
         </a>
       ))}
     </div>
-    <p class="all"><a class="more" href="/campaigns">See all campaigns</a></p>
+    </div>
   </section>
 
   <Viewer dark={g.dark} />
@@ -93,36 +100,24 @@ const neighbours = [
   .caption { margin-top: 24px; }
   .caption p { font-size: 21px; line-height: 1.38; letter-spacing: 0.011em; color: var(--secondary); margin: 0 auto 14px; max-width: 34em; }
 
-  .pager { max-width: calc(var(--wide) + 2 * var(--edge)); margin: 120px auto 0; padding: 0 var(--edge); }
-  .pager h2 { font-size: 40px; line-height: 1.1; font-weight: 600; margin-bottom: 28px; }
-  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  .card {
-    position: relative;
-    display: block;
-    aspect-ratio: 16 / 10;
-    border-radius: 18px;
-    overflow: hidden;
-    background: var(--bg-alt);
-    color: #fff;
-    box-shadow: 2px 4px 12px rgb(0 0 0 / 0.08);
-    transition: box-shadow 300ms var(--ease), transform 300ms var(--ease);
-  }
-  .card:hover { box-shadow: 2px 4px 16px rgb(0 0 0 / 0.16); transform: scale(1.01); }
-  .card :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 60%); }
-  .card-text { position: relative; z-index: 1; display: grid; gap: 4px; padding: 28px 30px; }
-  .dir { font-size: 12px; font-weight: 600; text-transform: none; opacity: 0.85; }
-  .name { font-family: var(--display); font-size: 28px; line-height: 1.14; font-weight: 600; }
-  .when { font-size: 14px; opacity: 0.85; }
-  .all { margin: 28px 0 0; }
+  .pager { margin-top: 120px; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 24px; }
+  .card { display: block; }
+  .card .frame { aspect-ratio: 3 / 2; }
+  .card :global(img) { transition: transform 900ms var(--ease), opacity 800ms var(--ease); }
+  .card:hover :global(img.in) { transform: scale(1.03); }
+  .card:hover .name { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+  .card-text { display: grid; gap: 4px; padding-top: 18px; }
+  .dir { font-size: 12px; font-weight: 600; color: var(--secondary); }
+  .name { font-family: var(--display); font-size: 24px; line-height: 1.17; font-weight: 600; letter-spacing: 0.009em; }
+  .when { font-size: 14px; color: var(--secondary); }
 
-  @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .card :global(img) { transition: none; } .card:hover :global(img.in) { transform: none; } }
   @media (max-width: 734px) {
     .ln-title { font-size: 17px; }
     .ln-count { display: none; }
     .caption p { font-size: 19px; }
     .pager { margin-top: 80px; }
-    .pager h2 { font-size: 32px; }
     .cards { grid-template-columns: 1fr; }
   }
 </style>

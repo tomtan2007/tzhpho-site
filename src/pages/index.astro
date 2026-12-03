@@ -1,20 +1,26 @@
 ---
 import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import Base from '../layouts/Base.astro';
-import { photosIn } from '../data/photos';
+import { photosIn, tintOf } from '../data/photos';
 import { galleries, splitTitle, seasonLabel, tagline } from '../data/galleries';
 
-// Home, laid out like a run of storefront tiles: a hero, then one tile per
-// gallery. Selected galleries get a full-width tile; the rest pair up.
+// Home: a hero, then alternating bands. Selected galleries lead as tall cards;
+// every other gallery follows in a two-across grid; the film lab closes.
 const hero = photosIn('home')[0];
-const film = import.meta.glob<{ default: any }>('/src/film/canyon-portra400.jpg', { eager: true });
+const heroTint = hero ? await tintOf(hero) : '';
+const film = import.meta.glob<{ default: ImageMetadata }>('/src/film/canyon-portra400.jpg', { eager: true });
 const filmImg = Object.values(film)[0]?.default;
+const filmTint = filmImg ? await tintOf(filmImg) : '';
 
-const tiles = galleries
-  .map((g) => ({ g, photo: photosIn(g.slug)[0], ...splitTitle(g.title) }))
-  .filter((t) => t.photo);
-const wide = tiles.filter((t) => t.g.selected);
-const grid = tiles.filter((t) => !t.g.selected);
+const tiles = await Promise.all(
+  galleries
+    .map((g) => ({ g, photo: photosIn(g.slug)[0], count: photosIn(g.slug).length, ...splitTitle(g.title) }))
+    .filter((t) => t.photo)
+    .map(async (t) => ({ ...t, tint: await tintOf(t.photo) })),
+);
+const selected = tiles.filter((t) => t.g.selected);
+const rest = tiles.filter((t) => !t.g.selected);
 ---
 
 <Base>
@@ -28,115 +34,152 @@ const grid = tiles.filter((t) => !t.g.selected);
       </div>
     </div>
     {hero && (
-      <div class="hero-photo">
-        <Image src={hero} alt="Somewhere in Arizona, summer 2025" class="fade" widths={[1200, 1800, 2400]} quality={80} sizes="100vw" loading="eager" fetchpriority="high" />
-      </div>
+      <figure class="hero-photo">
+        <div class="frame" style={`--tint:${heroTint}`}>
+          <Image src={hero} alt="A desert lake between canyon walls in Arizona" class="fade" widths={[1200, 1800, 2400]} quality={80} sizes="(max-width: 1244px) 100vw, 1200px" loading="eager" fetchpriority="high" />
+        </div>
+        <figcaption>Somewhere in Arizona, Summer 2025</figcaption>
+      </figure>
     )}
   </section>
 
-  <div class="tiles flush-end">
-    {wide.map((t) => (
-      <a class="tile wide" href={`/${t.g.slug}`}>
-        <Image src={t.photo} alt="" class="fade" widths={[800, 1400, 2200]} quality={78} sizes="100vw" loading="lazy" />
-        <div class="copy">
-          <p class="eyebrow flag">Selected</p>
-          <h2>{t.name}</h2>
-          <p class="line">{tagline(t.g.caption) || seasonLabel(t.season)}</p>
-          <span class="ctas"><span class="pill">View gallery</span></span>
-        </div>
-      </a>
-    ))}
-
-    <div class="pairs">
-      {grid.map((t) => (
-        <a class="tile" href={`/${t.g.slug}`}>
-          <Image src={t.photo} alt="" class="fade" widths={[640, 1000, 1400]} quality={78} sizes="(max-width: 833px) 100vw, 50vw" loading="lazy" />
-          <div class="copy">
-            <p class="eyebrow">{seasonLabel(t.season)}</p>
-            <h2>{t.name}</h2>
-            <span class="ctas"><span class="pill small">View gallery</span></span>
-          </div>
-        </a>
-      ))}
-      {filmImg && (
-        <a class="tile light" href="/film">
-          <Image src={filmImg} alt="" class="fade" widths={[640, 1000, 1400]} quality={78} sizes="(max-width: 833px) 100vw, 50vw" loading="lazy" />
-          <div class="copy">
-            <p class="eyebrow">Lab</p>
-            <h2>Film, modelled</h2>
-            <p class="line">Kodak and Fujifilm looks built from datasheets.</p>
-            <span class="ctas"><span class="pill small">Compare</span></span>
-          </div>
-        </a>
-      )}
+  <section class="band alt" aria-labelledby="sel-h">
+    <div class="band-inner">
+      <div class="band-head">
+        <h2 id="sel-h">Selected work.</h2>
+        <a class="more" href="/campaigns">All campaigns</a>
+      </div>
+      <ul class="selected">
+        {selected.map((t) => (
+          <li class="settle">
+            <a class="sel-card" href={`/${t.g.slug}`}>
+              <span class="frame" style={`--tint:${t.tint}`}>
+                <Image src={t.photo} alt="" class="fade" widths={[480, 800, 1200]} quality={80} sizes="(max-width: 734px) 100vw, (max-width: 1244px) 33vw, 390px" loading="lazy" />
+              </span>
+              <span class="sel-text">
+                <span class="when">{seasonLabel(t.season)}</span>
+                <span class="name">{t.name}</span>
+                {tagline(t.g.caption, 70) && <span class="line">{tagline(t.g.caption, 70)}</span>}
+                <span class="go">View gallery</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>
-  </div>
+  </section>
+
+  <section class="band" aria-labelledby="all-h">
+    <div class="band-inner">
+      <div class="band-head">
+        <h2 id="all-h">More campaigns.</h2>
+        <a class="more" href="/timeline">Every photo, by season</a>
+      </div>
+      <ul class="grid">
+        {rest.map((t) => (
+          <li class="settle">
+            <a class="grid-card" href={`/${t.g.slug}`}>
+              <span class="frame" style={`--tint:${t.tint}`}>
+                <Image src={t.photo} alt="" class="fade" widths={[640, 1000, 1400]} quality={78} sizes="(max-width: 734px) 100vw, (max-width: 1244px) 50vw, 594px" loading="lazy" />
+              </span>
+              <span class="grid-text">
+                <span class="name">{t.name}</span>
+                <span class="meta">{seasonLabel(t.season)}, {t.count} {t.count === 1 ? 'photo' : 'photos'}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  {filmImg && (
+    <section class="band film-band" aria-labelledby="film-h">
+      <div class="band-inner">
+        <div class="film-panel">
+          <div class="film-text">
+            <h2 id="film-h">Film, modelled.</h2>
+            <p>
+              Portra 400, Gold 200 and Superia 400, built from Kodak and Fujifilm datasheets
+              rather than tuned by eye. Drag across a photo to compare.
+            </p>
+            <a class="more" href="/film">Try the comparison</a>
+          </div>
+          <a class="frame film-photo" href="/film" style={`--tint:${filmTint}`} aria-label="Open the film comparison">
+            <Image src={filmImg} alt="" class="fade" widths={[640, 1000, 1400]} quality={80} sizes="(max-width: 833px) 100vw, 600px" loading="lazy" />
+          </a>
+        </div>
+      </div>
+    </section>
+  )}
 </Base>
 
 <style>
-  .hero { text-align: center; padding-top: 52px; }
+  .hero { text-align: center; padding: 72px 0 100px; }
   .hero-text { padding: 0 var(--edge); animation: rise 900ms var(--ease) both; }
-  .hero-photo { margin-top: 44px; }
-  .hero-photo :global(img) { width: 100%; max-height: 88svh; object-fit: cover; }
+  .hero-photo { max-width: calc(var(--wide) + 2 * var(--edge)); margin: 56px auto 0; padding: 0 var(--edge); }
+  figcaption { margin-top: 14px; font-size: 12px; color: var(--secondary); }
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
   @media (prefers-reduced-motion: reduce) { .hero-text { animation: none; } }
 
-  .tiles { display: grid; gap: 12px; padding-top: 12px; }
-  .tile {
-    position: relative;
-    display: block;
-    overflow: hidden;
-    background: #000;
-    color: #fff;
-    text-align: center;
-    height: 692px;
-  }
-  .tile :global(img) {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 1200ms var(--ease), opacity 800ms var(--ease);
-  }
-  .tile:hover :global(img.in) { transform: scale(1.02); }
-  /* a soft shade under the words so they read on any photo */
-  .tile::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    height: 65%;
-    z-index: 1;
-    background: linear-gradient(rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.3) 55%, rgb(0 0 0 / 0));
-    pointer-events: none;
-  }
-  .copy { position: relative; z-index: 2; padding: 52px var(--edge) 0; text-shadow: 0 1px 12px rgb(0 0 0 / 0.25); }
-  .tile.light .copy { text-shadow: none; }
-  .tile h2 { font-size: 56px; line-height: 1.07; font-weight: 600; letter-spacing: -0.005em; }
-  .line { font-size: 28px; line-height: 1.14; letter-spacing: 0.007em; margin: 6px auto 0; max-width: 28ch; }
-  .tile .eyebrow.flag { color: #ff9f5a; }
-  .tile .ctas { pointer-events: none; }
+  ul { list-style: none; margin: 0; padding: 0; }
 
-  .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 12px 12px; }
-  .pairs .tile { height: 580px; }
-  .pairs .copy { padding-top: 46px; }
-  .pairs h2 { font-size: 40px; line-height: 1.1; letter-spacing: 0; }
-  .pairs .line { font-size: 21px; line-height: 1.19; }
-  .tile.light { background: var(--bg-alt); color: var(--ink); }
-  .tile.light::before { background: linear-gradient(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0)); }
+  /* Selected: three tall cards, words centred beneath the photo */
+  .selected { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .sel-card { display: flex; flex-direction: column; height: 100%; }
+  .sel-card .frame { aspect-ratio: 4 / 5; }
+  .sel-text { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 26px 16px 0; flex: 1; }
+  .sel-text .go { margin-top: auto; }
+  .sel-text > :nth-last-child(2) { margin-bottom: 18px; }
+  .when { font-size: 12px; font-weight: 600; color: var(--flag); }
+  .sel-text .name { font-family: var(--display); font-size: 28px; line-height: 1.14; font-weight: 600; letter-spacing: 0.007em; }
+  .line { font-size: 17px; line-height: 1.47; color: var(--secondary); max-width: 24em; }
+  .go { display: inline-block; margin-top: auto; }
+  .sel-card .go { font-size: 14px; color: #fff; background: var(--blue); border-radius: 980px; padding: 8px 16px; transition: background 200ms var(--ease); }
+  .sel-card:hover .go { background: #0077ed; }
 
-  @media (prefers-reduced-motion: reduce) { .tile :global(img) { transition: none; } .tile:hover :global(img.in) { transform: none; } }
+  /* The rest: two across, name and season left-aligned beneath */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px 24px; }
+  .grid-card .frame { aspect-ratio: 3 / 2; }
+  /* an odd one out at the end takes the full row rather than sitting alone */
+  .grid li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .grid li:last-child:nth-child(odd) .frame { aspect-ratio: 21 / 9; }
+  .grid-text { display: grid; gap: 4px; padding-top: 18px; }
+  .grid-text .name { font-family: var(--display); font-size: 24px; line-height: 1.17; font-weight: 600; letter-spacing: 0.009em; }
+  .meta { font-size: 14px; color: var(--secondary); }
+
+  /* Photos lean in a touch on hover; the frame stays still */
+  .frame :global(img) { transition: transform 900ms var(--ease), opacity 800ms var(--ease); }
+  a:hover .frame :global(img.in), .frame:hover :global(img.in) { transform: scale(1.03); }
+  .grid-card:hover .name, .sel-card:hover .name { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+
+  /* Film: a grey panel, words on the left, photo on the right */
+  .film-band { padding-top: 0; }
+  .film-panel { display: grid; grid-template-columns: 5fr 7fr; align-items: center; gap: 56px; background: var(--bg-alt); border-radius: 28px; padding: 56px; }
+  .film-text h2 { font-size: 40px; line-height: 1.1; font-weight: 600; }
+  .film-text p { font-size: 19px; line-height: 1.42; color: var(--secondary); margin: 16px 0 20px; }
+  .film-photo { aspect-ratio: 3 / 2; border-radius: 18px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .frame :global(img) { transition: none; }
+    a:hover .frame :global(img.in), .frame:hover :global(img.in) { transform: none; }
+  }
+  @media (max-width: 1068px) {
+    .selected { gap: 16px; }
+    .sel-text .name { font-size: 24px; }
+    .line { font-size: 14px; }
+  }
   @media (max-width: 833px) {
-    .pairs { grid-template-columns: 1fr; padding: 0; }
-    .tile, .pairs .tile { height: 500px; }
-    .tile h2 { font-size: 40px; line-height: 1.1; }
-    .line { font-size: 21px; }
+    .selected { grid-template-columns: 1fr; gap: 48px; }
+    .sel-card .frame { aspect-ratio: 4 / 3; }
+    .film-panel { grid-template-columns: 1fr; padding: 32px; gap: 32px; }
   }
   @media (max-width: 734px) {
-    .hero { padding-top: 40px; }
-    .hero-photo { margin-top: 32px; }
-    .tile h2, .pairs h2 { font-size: 32px; line-height: 1.125; }
-    .line, .pairs .line { font-size: 19px; }
-    .copy, .pairs .copy { padding-top: 40px; }
+    .hero { padding: 48px 0 64px; }
+    .hero-photo { margin-top: 40px; }
+    .grid { grid-template-columns: 1fr; gap: 40px; }
+    .grid li:last-child:nth-child(odd) .frame { aspect-ratio: 3 / 2; }
+    .film-panel { padding: 28px 22px; border-radius: 18px; }
+    .film-text h2 { font-size: 32px; }
   }
 </style>
