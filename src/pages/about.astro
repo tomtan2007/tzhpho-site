@@ -5,34 +5,40 @@ import { site } from '../data/site';
 
 <Base title="About">
   <article>
-    <h1>About</h1>
-    <p>
-      Hi I'm Tom, an undergrad studying biomedical engineering at the University of Michigan. I
-      document all types of things I see, having a strong passion for never-ending pursuits.
-    </p>
-    <p>
-      gear - sony a7c; 28-60 f/4-5.6<br />
-      applications - lightroom, photoshop, premiere pro, after effects, fusion 360
-    </p>
-    <p>
-      email: tomtan [at] umich [dot] edu<br />
-      ig: <a href="https://instagram.com/tzhpho">@tzhpho</a>
-    </p>
+    <header class="top">
+      <h1 class="headline">Hi, I'm Tom.</h1>
+      <p class="lede">
+        I'm an undergrad studying biomedical engineering at the University of Michigan. I document
+        all types of things I see, having a strong passion for never-ending pursuits.
+      </p>
+    </header>
 
-    <section class="book" id="book">
-      <h2>Book a shoot</h2>
+    <section class="specs" aria-labelledby="specs-h">
+      <h2 id="specs-h">Tech specs</h2>
+      <dl>
+        <div><dt>Camera</dt><dd>Sony a7C</dd></div>
+        <div><dt>Lens</dt><dd>28–60mm f/4–5.6</dd></div>
+        <div><dt>Editing</dt><dd>Lightroom, Photoshop</dd></div>
+        <div><dt>Video and 3D</dt><dd>Premiere Pro, After Effects, Fusion 360</dd></div>
+        <div><dt>Email</dt><dd>tomtan [at] umich [dot] edu</dd></div>
+        <div><dt>Instagram</dt><dd><a class="more" href="https://instagram.com/tzhpho">@tzhpho</a></dd></div>
+      </dl>
+    </section>
+
+    <section class="book" id="book" aria-labelledby="book-h">
+      <h2 id="book-h">Book a shoot.</h2>
       <p>
         I photograph club events, games and campus happenings around Ann Arbor. If you'd like me
-        to shoot yours, {site.formEndpoint ? 'send a note below' : 'email me at the address above'}.
+        to shoot yours, {site.formEndpoint ? 'send a note below.' : 'email me at the address above.'}
       </p>
       {site.formEndpoint && (
         <form action={site.formEndpoint} method="POST">
-          <label><span>name</span><input name="name" autocomplete="name" required /></label>
-          <label><span>email</span><input name="email" type="email" autocomplete="email" required /></label>
-          <label><span>what and when</span><input name="event" placeholder="club, event, date" /></label>
-          <label><span>message</span><textarea name="message" rows="4" required></textarea></label>
+          <label><span>Name</span><input name="name" autocomplete="name" required /></label>
+          <label><span>Email</span><input name="email" type="email" autocomplete="email" required /></label>
+          <label class="full"><span>What and when</span><input name="event" placeholder="Club, event, date" /></label>
+          <label class="full"><span>Message</span><textarea name="message" rows="4" required></textarea></label>
           <input type="text" name="_gotcha" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
-          <button type="submit">send</button>
+          <button type="submit" class="pill">Send request</button>
         </form>
       )}
     </section>
@@ -40,45 +46,48 @@ import { site } from '../data/site';
 </Base>
 
 <style>
-  article { max-width: 640px; margin: 32px auto 0; }
-  h1 { font-size: 20px; margin-bottom: 24px; }
-  p { font-size: 16px; line-height: 1.7; margin: 0 0 24px; max-width: 60ch; }
-  p + p { color: var(--secondary); }
-  a { text-decoration: underline; text-decoration-color: var(--hairline); text-underline-offset: 4px; transition: text-decoration-color 180ms var(--ease); }
-  a:hover { text-decoration-color: currentColor; }
-  .book { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--hairline); }
-  h2 { font-size: 16px; margin-bottom: 12px; }
-  .book p { color: var(--secondary); }
-  form { display: grid; gap: 16px; margin-top: 24px; }
-  label { display: grid; gap: 4px; }
-  label span { font-size: 13px; color: var(--muted); }
+  article { max-width: calc(var(--text) + 2 * var(--edge)); margin: 0 auto; padding: 0 var(--edge); }
+  .top { padding: 64px 0 72px; }
+  .top .headline { font-size: 80px; line-height: 1.05; letter-spacing: -0.015em; }
+  .lede { font-size: 28px; line-height: 1.25; letter-spacing: 0.007em; color: var(--secondary); margin: 20px 0 0; max-width: 26em; }
+
+  h2 { font-size: 32px; line-height: 1.125; font-weight: 600; letter-spacing: 0.004em; }
+  .specs h2 { padding-bottom: 20px; border-bottom: 1px solid var(--hairline); }
+  dl { margin: 0; }
+  dl div { display: grid; grid-template-columns: 220px 1fr; gap: 20px; padding: 20px 0; border-bottom: 1px solid var(--hairline); }
+  dt { font-family: var(--display); font-size: 21px; font-weight: 600; letter-spacing: 0.011em; }
+  dd { margin: 0; font-size: 17px; padding-top: 3px; }
+
+  .book { margin-top: 80px; background: var(--bg-alt); border-radius: 28px; padding: 56px; }
+  .book p { font-size: 19px; line-height: 1.42; color: var(--secondary); margin: 12px 0 0; max-width: 36em; }
+  form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 32px; }
+  .full { grid-column: 1 / -1; }
+  label { display: grid; gap: 6px; }
+  label span { font-size: 14px; font-weight: 600; }
   input, textarea {
     font: inherit;
-    font-size: 16px;
+    font-size: 17px;
     color: var(--ink);
-    background: transparent;
-    border: 0;
-    border-bottom: 1px solid rgb(28 28 26 / 0.2);
-    border-radius: 0;
-    padding: 8px 0;
-    transition: border-color 180ms var(--ease);
+    background: var(--bg);
+    border: 1px solid #86868b;
+    border-radius: 12px;
+    padding: 14px 16px;
+    transition: border-color 200ms var(--ease), box-shadow 200ms var(--ease);
   }
-  input:focus, textarea:focus { outline: none; border-bottom-color: var(--ink); }
-  input::placeholder { color: var(--muted); opacity: 0.7; }
+  input:focus, textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 4px rgb(0 113 227 / 0.25); }
+  input::placeholder { color: var(--muted); }
   textarea { resize: vertical; }
   .hp { position: absolute; left: -9999px; }
-  button {
-    justify-self: start;
-    font: inherit;
-    font-size: 15px;
-    color: var(--bg);
-    background: var(--ink);
-    border: 0;
-    border-radius: 8px;
-    padding: 10px 20px;
-    cursor: pointer;
-    transition: opacity 180ms var(--ease);
+  form .pill { justify-self: start; font: inherit; font-size: 17px; cursor: pointer; margin-top: 8px; }
+
+  @media (max-width: 734px) {
+    .top { padding: 40px 0 48px; }
+    .top .headline { font-size: 48px; }
+    .lede { font-size: 21px; }
+    h2 { font-size: 28px; }
+    dl div { grid-template-columns: 1fr; gap: 4px; }
+    dt { font-size: 17px; }
+    .book { padding: 32px 24px; border-radius: 18px; margin-left: calc(-1 * var(--edge) + 12px); margin-right: calc(-1 * var(--edge) + 12px); }
+    form { grid-template-columns: 1fr; }
   }
-  button:hover { opacity: 0.85; }
-  @media (max-width: 640px) { article { margin-top: 8px; } }
 </style>

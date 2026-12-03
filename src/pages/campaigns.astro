@@ -1,123 +1,147 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
-import Season from '../components/Season.astro';
-import { galleries, groups, splitTitle } from '../data/galleries';
+import { galleries, groups, splitTitle, seasonLabel } from '../data/galleries';
 import { photosIn } from '../data/photos';
 
-// Resting image: first photo in src/photos/campaigns/. Hovering or focusing a
-// title fades in that gallery's first photo instead.
-const resting = photosIn('campaigns')[0];
-const covers = galleries
-  .map((g) => ({ slug: g.slug, photo: photosIn(g.slug)[0] }))
-  .filter((c) => c.photo);
+// Every gallery, one scrolling shelf per group.
+const shelves = groups.map((group) => ({
+  group,
+  items: galleries
+    .filter((g) => g.group === group)
+    .map((g) => ({ g, photo: photosIn(g.slug)[0], count: photosIn(g.slug).length, ...splitTitle(g.title) })),
+}));
 ---
 
-<Base title="Campaigns">
-  <div class="wrap">
-    <div class="side" aria-hidden="true">
-      <div class="stage">
-        {resting && (
-          <Image src={resting} alt="" class="fade rest show" widths={[640, 1000]} quality={80} sizes="480px" loading="eager" />
-        )}
-        {covers.map((c) => (
-          <Image src={c.photo} alt="" data-cover={c.slug} widths={[640, 1000]} quality={80} sizes="480px" loading="lazy" />
-        ))}
-      </div>
-    </div>
+<Base title="Campaigns" description="Every shoot by Tom Tan, grouped by where it happened.">
+  <header class="top">
+    <h1 class="headline">Campaigns</h1>
+    <p class="lede">{galleries.length} galleries, from Ann Arbor to the canyons out west.</p>
+  </header>
 
-    <div class="list" data-list>
-      {groups.map((group) => (
-        <section>
-          <h2>{group}</h2>
-          <ul>
-            {galleries.filter((g) => g.group === group).map((g) => {
-              const { season, name } = splitTitle(g.title);
-              return (
-                <li>
-                  <a href={`/${g.slug}`} data-slug={g.slug}>
-                    <Season code={season} />
-                    <span class="name">{name}{g.selected && <span class="sel" aria-label="selected work"> ^</span>}</span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-      <p class="note"><span class="sel">^</span> selected works</p>
-    </div>
-  </div>
+  {shelves.map((s, k) => (
+    <section class="shelf" aria-labelledby={`shelf-${k}`}>
+      <div class="shelf-head">
+        <h2 id={`shelf-${k}`}>{s.group}<span>{s.items.length} {s.items.length === 1 ? 'gallery' : 'galleries'}</span></h2>
+        <div class="paddles" hidden data-paddles>
+          <button type="button" data-dir="-1" aria-label={`Scroll ${s.group} back`}><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M20.5 11.5 14 18l6.5 6.5" /></svg></button>
+          <button type="button" data-dir="1" aria-label={`Scroll ${s.group} forward`}><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M15.5 11.5 22 18l-6.5 6.5" /></svg></button>
+        </div>
+      </div>
+      <ul class="track" data-track>
+        {s.items.map((t, i) => (
+          <li>
+            <a class="card" href={`/${t.g.slug}`}>
+              <span class="photo">
+                {t.photo && <Image src={t.photo} alt="" class="fade" widths={[480, 800]} quality={78} sizes="400px" loading={k === 0 && i < 3 ? 'eager' : 'lazy'} />}
+              </span>
+              <span class="text">
+                {t.g.selected && <span class="flag">Selected</span>}
+                <span class="name">{t.name}</span>
+                <span class="meta">{seasonLabel(t.season)}, {t.count} {t.count === 1 ? 'photo' : 'photos'}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
 </Base>
 
 <script>
-  const stage = document.querySelector('.stage');
-  const list = document.querySelector('[data-list]');
-  if (stage && list) {
-    const rest = stage.querySelector('img.rest');
-    const set = (slug: string | null) => {
-      stage.querySelectorAll('img').forEach((img) => img.classList.remove('show'));
-      const target = slug ? stage.querySelector(`[data-cover="${slug}"]`) : rest;
-      (target ?? rest)?.classList.add('show');
+  document.querySelectorAll<HTMLElement>('.shelf').forEach((shelf) => {
+    const track = shelf.querySelector<HTMLElement>('[data-track]')!;
+    const paddles = shelf.querySelector<HTMLElement>('[data-paddles]')!;
+    const [back, fwd] = paddles.querySelectorAll<HTMLButtonElement>('button');
+    const update = () => {
+      const max = track.scrollWidth - track.clientWidth;
+      paddles.hidden = max <= 4;
+      back.disabled = track.scrollLeft <= 4;
+      fwd.disabled = track.scrollLeft >= max - 4;
     };
-    list.querySelectorAll<HTMLAnchorElement>('a[data-slug]').forEach((a) => {
-      a.addEventListener('pointerenter', () => set(a.dataset.slug!));
-      a.addEventListener('focus', () => set(a.dataset.slug!));
-    });
-    list.addEventListener('pointerleave', () => set(null));
-    list.addEventListener('focusout', (e) => {
-      if (!list.contains((e as FocusEvent).relatedTarget as Node)) set(null);
-    });
-  }
+    paddles.querySelectorAll<HTMLButtonElement>('button').forEach((b) =>
+      b.addEventListener('click', () => {
+        const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+        track.scrollBy({ left: Number(b.dataset.dir) * track.clientWidth * 0.8, behavior: smooth ? 'smooth' : 'auto' });
+      }),
+    );
+    track.addEventListener('scroll', update, { passive: true });
+    addEventListener('resize', update);
+    update();
+  });
 </script>
 
 <style>
-  .wrap {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 64px;
-    max-width: 1200px;
+  .top {
+    max-width: calc(var(--wide) + 2 * var(--edge));
     margin: 0 auto;
-    align-items: start;
+    padding: 64px var(--edge) 40px;
   }
-  .side { position: sticky; top: 32px; }
-  .stage { position: relative; aspect-ratio: 4 / 5; background: rgb(28 28 26 / 0.03); overflow: hidden; }
-  .stage :global(img) {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 0;
-    transition: opacity 700ms var(--ease);
-  }
-  .stage :global(img.show) { opacity: 1; }
-  /* the resting image also waits for its own load fade */
-  :global(.js) .stage :global(img.rest.fade:not(.in)) { opacity: 0; }
+  .top .headline { font-size: 80px; line-height: 1.05; letter-spacing: -0.015em; }
+  .lede { font-size: 28px; line-height: 1.14; letter-spacing: 0.007em; color: var(--secondary); margin: 10px 0 0; max-width: 24em; }
 
-  section + section { margin-top: 48px; }
-  h2 { font-size: 13px; color: var(--muted); font-weight: 400; margin-bottom: 12px; }
-  ul { list-style: none; padding: 0; margin: 0; }
-  li a {
-    display: grid;
-    grid-template-columns: 4ch 1fr;
+  .shelf { --inset: max(var(--edge), (100vw - var(--wide)) / 2); padding-top: 36px; }
+  .shelf-head {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
     gap: 16px;
-    align-items: baseline;
-    padding: 6px 0;
-    font-size: 15px;
-    transition: color 300ms var(--ease);
+    padding: 0 var(--inset);
+    margin-bottom: 20px;
   }
-  /* hovering one title lets the others recede */
-  .list:hover li a:not(:hover) { color: var(--muted); }
-  .sel { font-family: var(--mono); font-size: 12px; color: var(--muted); }
-  .note { margin-top: 48px; font-size: 12px; color: var(--muted); }
+  .shelf h2 { font-size: 28px; line-height: 1.14; font-weight: 600; letter-spacing: 0.007em; }
+  .shelf h2 span { font-weight: 600; color: var(--muted); margin-left: 0.4em; }
 
-  @media (prefers-reduced-motion: reduce) {
-    .stage :global(img), li a { transition: none; }
+  .paddles { display: flex; gap: 12px; }
+  .paddles[hidden] { display: none; }
+  .paddles button {
+    width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
+    background: rgb(210 210 215 / 0.64); color: var(--ink); cursor: pointer;
+    transition: background 200ms var(--ease), opacity 200ms var(--ease);
   }
-  @media (max-width: 800px) {
-    .wrap { grid-template-columns: 1fr; gap: 40px; }
-    .side { position: static; }
-    .stage { aspect-ratio: 3 / 2; }
+  .paddles button:hover { background: rgb(223 223 227 / 0.9); }
+  .paddles button:disabled { opacity: 0.35; cursor: default; }
+  .paddles svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .track {
+    list-style: none;
+    margin: 0;
+    padding: 12px var(--inset) 40px;
+    display: flex;
+    gap: 20px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--inset);
+    scrollbar-width: none;
+  }
+  .track::-webkit-scrollbar { display: none; }
+  .track li { flex: 0 0 auto; scroll-snap-align: start; }
+  .card {
+    display: flex;
+    flex-direction: column;
+    width: 360px;
+    height: 100%;
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--bg);
+    box-shadow: 2px 4px 12px rgb(0 0 0 / 0.08);
+    transition: box-shadow 300ms var(--ease), transform 300ms var(--ease);
+  }
+  .card:hover { box-shadow: 2px 4px 16px rgb(0 0 0 / 0.16); transform: scale(1.01); }
+  .photo { display: block; aspect-ratio: 4 / 5; background: var(--bg-alt); overflow: hidden; }
+  .photo :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .text { display: grid; gap: 4px; padding: 22px 26px 28px; }
+  .flag { font-size: 12px; font-weight: 600; color: var(--flag); }
+  .name { font-family: var(--display); font-size: 24px; line-height: 1.17; font-weight: 600; letter-spacing: 0.009em; }
+  .meta { font-size: 14px; color: var(--secondary); }
+
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
+  @media (max-width: 734px) {
+    .top { padding-top: 40px; }
+    .top .headline { font-size: 48px; }
+    .lede { font-size: 21px; }
+    .shelf h2 { font-size: 24px; }
+    .card { width: 280px; }
+    .track { gap: 14px; }
   }
 </style>

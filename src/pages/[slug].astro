@@ -1,9 +1,9 @@
 ---
+import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import PhotoGrid from '../components/PhotoGrid.astro';
 import Viewer from '../components/Viewer.astro';
-import Season from '../components/Season.astro';
-import { galleries, splitTitle, type Gallery } from '../data/galleries';
+import { galleries, splitTitle, seasonLabel, type Gallery } from '../data/galleries';
 import { photosIn } from '../data/photos';
 
 export function getStaticPaths() {
@@ -16,47 +16,113 @@ export function getStaticPaths() {
 const { g, prev, next } = Astro.props as { g: Gallery; prev?: Gallery; next?: Gallery };
 const photos = photosIn(g.slug);
 const { season, name } = splitTitle(g.title);
-const p = prev && splitTitle(prev.title);
-const n = next && splitTitle(next.title);
+const neighbours = [
+  prev && { dir: 'Previous', g: prev, ...splitTitle(prev.title), photo: photosIn(prev.slug)[0] },
+  next && { dir: 'Next', g: next, ...splitTitle(next.title), photo: photosIn(next.slug)[0] },
+].filter(Boolean) as { dir: string; g: Gallery; season: string; name: string; photo?: any }[];
 ---
 
-<Base title={g.title} image={photos[0]} description={g.caption.split('\n\n')[0]}>
+<Base title={g.title} image={photos[0]} description={g.caption.split('\n\n')[0]} stickyNav={false}>
+  <nav class="localnav" aria-label="This gallery">
+    <div class="ln-inner">
+      <a class="ln-title" href="/campaigns" aria-label={`${name}, back to all campaigns`}>{name}</a>
+      <div class="ln-right">
+        <span class="ln-count">{photos.length} {photos.length === 1 ? 'photo' : 'photos'}</span>
+        {next
+          ? <a class="pill small" href={`/${next.slug}`}>Next gallery</a>
+          : <a class="pill small" href="/campaigns">All campaigns</a>}
+      </div>
+    </div>
+  </nav>
+
   <PhotoGrid photos={photos} folder={g.slug} alt={name}>
-    <h1><Season code={season} /> <span>{name}</span></h1>
-    {g.subtitle && <p class="sub">{g.subtitle}</p>}
-    {g.caption.split('\n\n').map((para) => <p>{para}</p>)}
+    {g.selected && <p class="eyebrow flag">Selected</p>}
+    <h1 class="headline">{name}</h1>
+    <p class="sub">{seasonLabel(season)}{g.subtitle && <><br />{g.subtitle}</>}</p>
+    <div class="caption">
+      {g.caption.split('\n\n').map((para) => <p>{para}</p>)}
+    </div>
   </PhotoGrid>
 
-  <nav class="pager" aria-label="More campaigns">
-    {prev && p ? (
-      <a href={`/${prev.slug}`} class="prev"><span class="dir">previous</span><span><Season code={p.season} /> {p.name}</span></a>
-    ) : <span></span>}
-    {next && n ? (
-      <a href={`/${next.slug}`} class="next"><span class="dir">next</span><span><Season code={n.season} /> {n.name}</span></a>
-    ) : <a href="/campaigns" class="next"><span class="dir">all campaigns</span><span>back to the index</span></a>}
-  </nav>
+  <section class="pager" aria-label="More campaigns">
+    <h2>Keep looking.</h2>
+    <div class="cards">
+      {neighbours.map((n) => (
+        <a class="card" href={`/${n.g.slug}`}>
+          {n.photo && <Image src={n.photo} alt="" widths={[640, 1000]} quality={75} sizes="(max-width: 734px) 100vw, 590px" loading="lazy" />}
+          <span class="card-text">
+            <span class="dir">{n.dir}</span>
+            <span class="name">{n.name}</span>
+            <span class="when">{seasonLabel(n.season)}</span>
+          </span>
+        </a>
+      ))}
+    </div>
+    <p class="all"><a class="more" href="/campaigns">See all campaigns</a></p>
+  </section>
 
   <Viewer dark={g.dark} />
 </Base>
 
 <style>
-  h1 { font-size: 16px; line-height: 1.4; display: flex; gap: 12px; align-items: baseline; margin-bottom: 16px; }
-  p { font-size: 15px; line-height: 1.6; color: var(--secondary); margin: 0 0 12px; max-width: 40ch; }
-  .sub { font-family: var(--mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-
-  .pager {
-    max-width: 1152px;
-    margin: 96px auto 0;
-    padding-top: 24px;
-    border-top: 1px solid var(--hairline);
-    display: flex;
-    justify-content: space-between;
-    gap: 24px;
+  .localnav {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: 52px;
+    background: rgb(255 255 255 / 0.72);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid rgb(0 0 0 / 0.16);
   }
-  .pager a { display: flex; flex-direction: column; gap: 4px; font-size: 15px; transition: color 180ms var(--ease); }
-  .pager a span:last-child { display: flex; gap: 12px; align-items: baseline; }
-  .pager .next { text-align: right; align-items: flex-end; }
-  .pager .dir { font-size: 13px; color: var(--muted); }
-  .pager a:hover { color: var(--secondary); }
-  @media (max-width: 640px) { .pager { margin-top: 64px; } }
+  .ln-inner {
+    max-width: 1024px;
+    height: 100%;
+    margin: 0 auto;
+    padding: 0 var(--edge);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .ln-title { font-family: var(--display); font-size: 21px; font-weight: 600; letter-spacing: 0.011em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ln-right { display: flex; align-items: center; gap: 20px; flex-shrink: 0; }
+  .ln-count { font-size: 12px; color: var(--secondary); }
+
+  .sub { font-size: 14px; color: var(--secondary); margin: 14px 0 0; }
+  .caption { margin-top: 24px; }
+  .caption p { font-size: 21px; line-height: 1.38; letter-spacing: 0.011em; color: var(--secondary); margin: 0 auto 14px; max-width: 34em; }
+
+  .pager { max-width: calc(var(--wide) + 2 * var(--edge)); margin: 120px auto 0; padding: 0 var(--edge); }
+  .pager h2 { font-size: 40px; line-height: 1.1; font-weight: 600; margin-bottom: 28px; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .card {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 10;
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--bg-alt);
+    color: #fff;
+    box-shadow: 2px 4px 12px rgb(0 0 0 / 0.08);
+    transition: box-shadow 300ms var(--ease), transform 300ms var(--ease);
+  }
+  .card:hover { box-shadow: 2px 4px 16px rgb(0 0 0 / 0.16); transform: scale(1.01); }
+  .card :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 60%); }
+  .card-text { position: relative; z-index: 1; display: grid; gap: 4px; padding: 28px 30px; }
+  .dir { font-size: 12px; font-weight: 600; text-transform: none; opacity: 0.85; }
+  .name { font-family: var(--display); font-size: 28px; line-height: 1.14; font-weight: 600; }
+  .when { font-size: 14px; opacity: 0.85; }
+  .all { margin: 28px 0 0; }
+
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
+  @media (max-width: 734px) {
+    .ln-title { font-size: 17px; }
+    .ln-count { display: none; }
+    .caption p { font-size: 19px; }
+    .pager { margin-top: 80px; }
+    .pager h2 { font-size: 32px; }
+    .cards { grid-template-columns: 1fr; }
+  }
 </style>

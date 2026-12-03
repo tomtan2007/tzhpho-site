@@ -25,7 +25,7 @@ const sizes = '(max-width: 1216px) 100vw, 1152px';
 <Base title="Film" description="Film looks for Lightroom, modelled from Kodak and Fujifilm datasheets rather than tuned by eye.">
   <div class="wrap">
     <header class="intro">
-      <h1>Film, modelled</h1>
+      <h1 class="headline">Film, modelled.</h1>
       <p>
         Most film presets are someone's taste. These are built from the manufacturers' own
         datasheets: each stock's characteristic curves and spectral sensitivities, run through a
@@ -68,7 +68,7 @@ const sizes = '(max-width: 1216px) 100vw, 1152px';
 
     <section class="how">
       <h2>How it's made</h2>
-      <ol>
+      <ol class="steps">
         <li><span>Datasheets.</span> Characteristic curves and spectral sensitivity plots for Portra 400, Gold 200 and Superia X-TRA 400, traced into numbers.</li>
         <li><span>Exposure.</span> A fit from the A7C's colour response to each film's layers, so the camera "sees" the scene the way the emulsion would.</li>
         <li><span>Film and scan.</span> The curves turn that exposure into dye density, then a modelled scan turns it back into a positive.</li>
@@ -121,47 +121,57 @@ const sizes = '(max-width: 1216px) 100vw, 1152px';
 </script>
 
 <style>
-  .wrap { max-width: 1152px; margin: 0 auto; }
-  .intro { margin-bottom: 40px; }
-  h1 { font-size: 20px; margin-bottom: 12px; }
-  .intro p { max-width: 60ch; margin: 0; font-size: 16px; line-height: 1.7; color: var(--secondary); }
+  .wrap { max-width: calc(var(--wide) + 2 * var(--edge)); margin: 0 auto; padding: 0 var(--edge); }
+  .intro { text-align: center; padding: 64px 0 48px; }
+  .intro .headline { font-size: 80px; line-height: 1.05; letter-spacing: -0.015em; }
+  .intro p { max-width: 34em; margin: 20px auto 0; font-size: 21px; line-height: 1.38; letter-spacing: 0.011em; color: var(--secondary); }
 
-  .compare { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: rgb(28 28 26 / 0.04); user-select: none; }
+  .compare { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 18px; background: var(--bg-alt); user-select: none; }
   .frame { position: absolute; inset: 0; opacity: 0; transition: opacity 500ms var(--ease); }
   .frame.on { opacity: 1; }
   .frame :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .frame :global(img.film) { clip-path: inset(0 0 0 var(--pos)); opacity: 0; transition: opacity 400ms var(--ease); }
   .frame :global(img.film.on) { opacity: 1; }
-  .handle { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 1px; background: rgb(255 255 255 / 0.9); box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.2); pointer-events: none; }
-  .handle::after { content: ''; position: absolute; top: 50%; left: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; border: 1px solid rgb(255 255 255 / 0.9); background: rgb(0 0 0 / 0.15); backdrop-filter: blur(2px); }
-  .tag { position: absolute; bottom: 12px; font-size: 12px; color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.5); pointer-events: none; }
-  .tag.left { left: 12px; }
-  .tag.right { right: 12px; }
+  .handle { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 4px rgb(0 0 0 / 0.25); pointer-events: none; }
+  .handle::after { content: ''; position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: rgb(255 255 255 / 0.72); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 2px 8px rgb(0 0 0 / 0.2); }
+  .tag { position: absolute; bottom: 16px; font-size: 12px; font-weight: 600; color: var(--ink); background: rgb(255 255 255 / 0.72); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 5px 11px; border-radius: 980px; pointer-events: none; }
+  .tag.left { left: 16px; }
+  .tag.right { right: 16px; }
   input[type='range'] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
-  .compare:has(input:focus-visible) { outline: 1px solid var(--ink); outline-offset: 4px; }
+  .compare:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 4px; }
 
-  .controls { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-top: 16px; flex-wrap: wrap; }
-  .stocks { display: flex; gap: 24px; }
-  .stocks button { font: inherit; font-size: 14px; background: none; border: 0; padding: 4px 0; color: var(--muted); cursor: pointer; border-bottom: 1px solid transparent; transition: color 180ms var(--ease), border-color 180ms var(--ease); }
-  .stocks button:hover { color: var(--ink); }
-  .stocks button[aria-checked='true'] { color: var(--ink); border-bottom-color: var(--ink); }
-  .frames { display: flex; gap: 8px; }
-  .frames button { width: 64px; aspect-ratio: 3 / 2; padding: 0; border: 0; background: none; cursor: pointer; opacity: 0.5; transition: opacity 180ms var(--ease); outline-offset: 2px; }
-  .frames button:hover, .frames button[aria-checked='true'] { opacity: 1; }
+  .controls { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-top: 24px; flex-wrap: wrap; }
+  /* segmented control */
+  .stocks { display: inline-flex; padding: 3px; border-radius: 980px; background: #e8e8ed; }
+  .stocks button { font: inherit; font-size: 14px; letter-spacing: -0.016em; background: none; border: 0; padding: 7px 18px; border-radius: 980px; color: var(--ink); cursor: pointer; transition: background 200ms var(--ease), box-shadow 200ms var(--ease); }
+  .stocks button[aria-checked='true'] { background: var(--bg); box-shadow: 0 1px 4px rgb(0 0 0 / 0.14); font-weight: 600; }
+  .frames { display: flex; gap: 10px; }
+  .frames button { width: 72px; aspect-ratio: 3 / 2; padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; background: none; cursor: pointer; opacity: 0.6; transition: opacity 200ms var(--ease), border-color 200ms var(--ease); }
+  .frames button:hover { opacity: 1; }
+  .frames button[aria-checked='true'] { opacity: 1; border-color: var(--blue); }
   .frames :global(img) { width: 100%; height: 100%; object-fit: cover; }
-  .note { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+  .note { margin: 16px 0 0; font-size: 17px; color: var(--secondary); }
 
-  .how { margin-top: 80px; max-width: 640px; }
-  h2 { font-size: 16px; margin-bottom: 16px; }
-  ol { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 16px; }
-  li { font-size: 15px; line-height: 1.65; color: var(--secondary); }
-  li span { color: var(--ink); font-weight: 500; }
-  .fine { margin-top: 32px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+  .how { margin-top: 120px; }
+  h2 { font-size: 48px; line-height: 1.08; font-weight: 600; letter-spacing: -0.003em; margin-bottom: 36px; }
+  .steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .steps li { counter-increment: step; background: var(--bg-alt); border-radius: 18px; padding: 32px 28px 36px; font-size: 17px; line-height: 1.47; color: var(--secondary); }
+  .steps li::before { content: counter(step); display: block; font-family: var(--display); font-size: 40px; font-weight: 600; line-height: 1; color: var(--ink); margin-bottom: 20px; }
+  .steps li span { display: block; font-family: var(--display); font-size: 21px; color: var(--ink); font-weight: 600; margin-bottom: 6px; }
+  .fine { margin-top: 32px; max-width: 46em; font-size: 14px; line-height: 1.43; color: var(--secondary); }
 
   @media (prefers-reduced-motion: reduce) { .frame, .frame :global(img.film) { transition: none; } }
-  @media (max-width: 640px) {
+  @media (max-width: 1068px) { .steps { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 734px) {
+    .intro { padding-top: 40px; }
+    .intro .headline { font-size: 48px; }
+    .intro p { font-size: 19px; }
+    .compare { border-radius: 12px; }
     .controls { flex-direction: column; align-items: flex-start; }
-    .frames button { width: 56px; }
-    .how { margin-top: 56px; }
+    .stocks button { padding: 7px 12px; }
+    .frames button { width: 60px; }
+    .how { margin-top: 80px; }
+    h2 { font-size: 32px; }
+    .steps { grid-template-columns: 1fr; }
   }
 </style>

@@ -3,11 +3,9 @@ import { Image, getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { cameraLine } from '../data/photos';
 
-// Gallery layout, after the original Adobe Portfolio pages:
-// - the first photo leads on the left, with the slotted text (title, caption)
-//   beside it on the right, vertically centred;
-// - after that, landscapes and unpaired portraits run full width, and
-//   consecutive portraits sit two across.
+// Gallery layout: the slotted text (title, caption) sits centred above the
+// photos; landscapes and unpaired portraits run full width, and consecutive
+// portraits sit two across.
 interface Props {
   photos: ImageMetadata[];
   folder: string;
@@ -16,14 +14,13 @@ interface Props {
 const { photos, folder, alt } = Astro.props;
 
 const isPortrait = (p: ImageMetadata) => p.height >= p.width;
-const [lead, ...rest] = photos;
 
 type Row = { kind: 'wide' | 'pair'; items: { p: ImageMetadata; i: number }[] };
 const rows: Row[] = [];
-for (let k = 0; k < rest.length; k++) {
-  const p = rest[k];
-  const next = rest[k + 1];
-  const i = k + 1;
+for (let k = 0; k < photos.length; k++) {
+  const p = photos[k];
+  const next = photos[k + 1];
+  const i = k;
   if (isPortrait(p) && next && isPortrait(next)) {
     rows.push({ kind: 'pair', items: [{ p, i }, { p: next, i: i + 1 }] });
     k++;
@@ -45,41 +42,27 @@ const link = (i: number) => ({
 });
 ---
 
-<div class="gallery" data-gallery>
-  <div class:list={['intro', lead && !isPortrait(lead) && 'landscape']}>
-    {lead ? (
-      <a {...link(0)} class="lead">
-        <Image
-          src={lead}
-          alt={`${alt}, photo 1`}
-          class="fade"
-          widths={[640, 1200, 1800]}
-          quality={80}
-          sizes="(max-width: 800px) 100vw, 800px"
-          loading="eager"
-          fetchpriority="high"
-        />
-      </a>
-    ) : (
-      <div class="empty">No photos yet. Drop JPEGs into <code>src/photos/{folder}/</code></div>
-    )}
-    <div class="text"><slot /></div>
-  </div>
+<div class="intro"><slot /></div>
 
-  {rows.map((row) => (
+<div class="gallery" data-gallery>
+  {photos.length === 0 && (
+    <div class="empty">No photos yet. Drop JPEGs into <code>src/photos/{folder}/</code></div>
+  )}
+  {rows.map((row, r) => (
     <div class:list={['row', row.kind]}>
       {row.items.map(({ p, i }) => (
-        <a {...link(i)}>
+        <a {...link(i)} class:list={[row.kind === 'wide' && isPortrait(p) && 'tall']} style={`--r:${(p.width / p.height).toFixed(3)}`}>
           <Image
             src={p}
             alt={`${alt}, photo ${i + 1}`}
             class="fade"
-            widths={[640, 1200, 1800]}
+            widths={[640, 1200, 1800, 2400]}
             quality={80}
             sizes={row.kind === 'wide'
-              ? '(max-width: 1216px) 100vw, 1152px'
-              : '(max-width: 640px) 100vw, (max-width: 1216px) 50vw, 572px'}
-            loading="lazy"
+              ? '(max-width: 1244px) 100vw, 1200px'
+              : '(max-width: 734px) 100vw, (max-width: 1244px) 50vw, 594px'}
+            loading={r === 0 ? 'eager' : 'lazy'}
+            fetchpriority={r === 0 ? 'high' : undefined}
           />
         </a>
       ))}
@@ -88,39 +71,34 @@ const link = (i: number) => ({
 </div>
 
 <style>
+  .intro { max-width: 820px; margin: 0 auto; padding: 72px var(--edge) 56px; text-align: center; }
   .gallery {
-    --row-gap: 20px;
-    --col-gap: 8px;
     display: flex;
     flex-direction: column;
-    gap: var(--row-gap);
-    max-width: 1152px;
+    gap: 12px;
+    max-width: calc(var(--wide) + 2 * var(--edge));
     margin: 0 auto;
+    padding: 0 var(--edge);
   }
-  .intro {
-    display: grid;
-    grid-template-columns: minmax(0, 6fr) minmax(0, 4fr);
-    align-items: center;
-  }
-  .intro.landscape { grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); }
-  .intro .text { padding: 0 32px 0 64px; }
-  .row { display: grid; gap: var(--col-gap); }
+  .row { display: grid; gap: 12px; }
   .row.pair { grid-template-columns: 1fr 1fr; }
-  a { display: block; cursor: zoom-in; background: rgb(28 28 26 / 0.03); }
+  a { display: block; cursor: zoom-in; background: var(--bg-alt); border-radius: 18px; overflow: hidden; }
   img { width: 100%; }
+  /* a lone portrait would tower at full width; hold it to a screen's height */
+  a.tall { width: min(100%, calc(88svh * var(--r))); margin: 0 auto; }
   .empty {
-    border: 1px dashed var(--hairline);
-    color: var(--muted);
-    font-size: 13px;
-    padding: 80px 20px;
+    border-radius: 18px;
+    background: var(--bg-alt);
+    color: var(--secondary);
+    font-size: 14px;
+    padding: 120px 20px;
     text-align: center;
   }
-  @media (max-width: 800px) {
-    .intro, .intro.landscape { grid-template-columns: 1fr; }
-    .intro .text { padding: 24px 0 8px; }
-  }
-  @media (max-width: 640px) {
-    .gallery { --row-gap: 12px; }
-    .row.pair { grid-template-columns: 1fr; --col-gap: 12px; }
+  @media (max-width: 734px) {
+    .intro { padding: 48px var(--edge) 36px; }
+    .gallery { padding: 0 12px; gap: 8px; }
+    .row { gap: 8px; }
+    .row.pair { grid-template-columns: 1fr; }
+    a { border-radius: 12px; }
   }
 </style>

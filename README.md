@@ -16,7 +16,15 @@ Export from Lightroom (JPEG, sRGB, ~2560px long edge, quality ~85) into
 pair up two across. Astro makes the resized web versions automatically.
 
 - Home page hero: the first image in `src/photos/home/`.
-- Campaigns resting image: the first image in `src/photos/campaigns/` (hovering a title shows that gallery's first photo).
+- Home page tiles and campaign cards use each gallery's first photo. Galleries
+  marked `selected` get a full-width tile on the home page and a "Selected" flag.
+- `src/photos/campaigns/` is no longer shown anywhere since the 2026-12 redesign.
+
+## Backups
+
+The site as it was before the 2026-12 redesign is kept as the git tag
+`backup/pre-redesign-2026-12-02` (and branch `backup/pre-redesign`). To bring it
+back: `git checkout backup/pre-redesign-2026-12-02`.
 
 ## Add or edit a gallery
 

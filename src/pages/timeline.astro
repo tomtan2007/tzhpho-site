@@ -1,7 +1,6 @@
 ---
 import { Image, getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
-import Season from '../components/Season.astro';
 import Viewer from '../components/Viewer.astro';
 import { galleries, splitTitle } from '../data/galleries';
 import { photosIn, cameraLine } from '../data/photos';
@@ -21,23 +20,19 @@ const flat = groups.flatMap((g) => g.items);
 const full = await Promise.all(flat.map((e) => getImage({ src: e.p, width: Math.min(2400, e.p.width), quality: 85 })));
 const exif = await Promise.all(flat.map((e) => cameraLine(e.p)));
 let n = 0;
-const label = { W: 'winter', S: 'summer', F: 'fall' } as Record<string, string>;
+const label = { W: 'Winter', S: 'Summer', F: 'Fall' } as Record<string, string>;
 ---
 
 <Base title="Timeline" description="Every photograph, season by season.">
   <div class="wrap" data-gallery>
     <header class="intro">
-      <h1>Timeline</h1>
-      <p>{flat.length} photographs, {seasons.length} seasons, oldest first.</p>
+      <h1 class="headline">Timeline</h1>
+      <p class="lede">{flat.length} photographs across {seasons.length} seasons, oldest first.</p>
     </header>
 
     {groups.map((g) => (
       <section>
-        <h2>
-          <Season code={g.season} />
-          <span>{label[g.season[0]]} 20{g.season.slice(1)}</span>
-          <span class="count">{g.items.length}</span>
-        </h2>
+        <h2>{label[g.season[0]]} 20{g.season.slice(1)}<span>{g.items.length} photos</span></h2>
         <div class="sheet">
           {g.items.map((e) => {
             const i = n++;
@@ -66,27 +61,48 @@ const label = { W: 'winter', S: 'summer', F: 'fall' } as Record<string, string>;
 </Base>
 
 <style>
-  .wrap { max-width: 1152px; margin: 0 auto; }
-  .intro { margin-bottom: 48px; }
-  h1 { font-size: 20px; margin-bottom: 8px; }
-  .intro p { margin: 0; color: var(--secondary); }
-  section + section { margin-top: 64px; }
-  h2 { font-size: 15px; font-weight: 500; display: flex; gap: 12px; align-items: baseline; margin-bottom: 16px; }
-  .count { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-left: auto; font-weight: 400; }
-  .sheet { --row: 220px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .wrap { max-width: calc(var(--wide) + 2 * var(--edge)); margin: 0 auto; padding: 0 var(--edge); }
+  .intro { padding: 64px 0 24px; }
+  .intro .headline { font-size: 80px; line-height: 1.05; letter-spacing: -0.015em; }
+  .lede { font-size: 28px; line-height: 1.14; letter-spacing: 0.007em; color: var(--secondary); margin: 10px 0 0; }
+  section { padding-top: 56px; }
+  h2 {
+    position: sticky;
+    top: 44px;
+    z-index: 2;
+    font-size: 28px;
+    line-height: 1.14;
+    font-weight: 600;
+    letter-spacing: 0.007em;
+    padding: 12px 0;
+    margin-bottom: 8px;
+    background: rgb(255 255 255 / 0.85);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+  }
+  h2 span { color: var(--muted); margin-left: 0.4em; }
+  .sheet { --row: 240px; display: flex; flex-wrap: wrap; gap: 8px; }
   .sheet a {
     display: block;
     flex-grow: var(--r);
     flex-basis: calc(var(--r) * var(--row));
     aspect-ratio: var(--r);
     cursor: zoom-in;
-    background: rgb(28 28 26 / 0.03);
+    background: var(--bg-alt);
+    border-radius: 12px;
     overflow: hidden;
   }
-  .sheet img { width: 100%; height: 100%; object-fit: cover; }
+  .sheet img { width: 100%; height: 100%; object-fit: cover; transition: transform 600ms var(--ease); }
+  .sheet a:hover img { transform: scale(1.03); }
   /* keeps a short last row from stretching across the page */
   .filler { flex-grow: 1000; flex-basis: 0; }
-  @media (max-width: 640px) {
-    .sheet { --row: 110px; gap: 4px; }
+  @media (prefers-reduced-motion: reduce) { .sheet img { transition: none; } .sheet a:hover img { transform: none; } }
+  @media (max-width: 734px) {
+    .intro { padding-top: 40px; }
+    .intro .headline { font-size: 48px; }
+    .lede { font-size: 21px; }
+    h2 { font-size: 24px; }
+    .sheet { --row: 120px; gap: 4px; }
+    .sheet a { border-radius: 6px; }
   }
 </style>

@@ -1,46 +1,142 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
-import Season from '../components/Season.astro';
 import { photosIn } from '../data/photos';
-import { splitTitle } from '../data/galleries';
+import { galleries, splitTitle, seasonLabel, tagline } from '../data/galleries';
 
-// Home: the first image in src/photos/home/, sized to fit the first screen.
+// Home, laid out like a run of storefront tiles: a hero, then one tile per
+// gallery. Selected galleries get a full-width tile; the rest pair up.
 const hero = photosIn('home')[0];
-const { season, name } = splitTitle('S25 // somewhere in arizona');
+const film = import.meta.glob<{ default: any }>('/src/film/canyon-portra400.jpg', { eager: true });
+const filmImg = Object.values(film)[0]?.default;
+
+const tiles = galleries
+  .map((g) => ({ g, photo: photosIn(g.slug)[0], ...splitTitle(g.title) }))
+  .filter((t) => t.photo);
+const wide = tiles.filter((t) => t.g.selected);
+const grid = tiles.filter((t) => !t.g.selected);
 ---
 
 <Base>
-  {hero ? (
-    <figure>
-      <Image
-        src={hero}
-        alt={name}
-        class="fade"
-        widths={[1200, 1800, 2400]}
-        quality={80}
-        sizes="(max-width: 1464px) 100vw, 1400px"
-        loading="eager"
-        fetchpriority="high"
-      />
-      <figcaption><Season code={season} /> {name}</figcaption>
-    </figure>
-  ) : (
-    <div class="empty">No home photo yet. Drop one JPEG into <code>src/photos/home/</code></div>
-  )}
+  <section class="hero">
+    <div class="hero-text">
+      <h1 class="headline">Photographs, filed by season.</h1>
+      <p class="subhead">Tom Tan, in Ann Arbor and further out.</p>
+      <div class="ctas">
+        <a class="pill" href="/campaigns">View campaigns</a>
+        <a class="pill ghost" href="/timeline">See the timeline</a>
+      </div>
+    </div>
+    {hero && (
+      <div class="hero-photo">
+        <Image src={hero} alt="Somewhere in Arizona, summer 2025" class="fade" widths={[1200, 1800, 2400]} quality={80} sizes="100vw" loading="eager" fetchpriority="high" />
+      </div>
+    )}
+  </section>
+
+  <div class="tiles flush-end">
+    {wide.map((t) => (
+      <a class="tile wide" href={`/${t.g.slug}`}>
+        <Image src={t.photo} alt="" class="fade" widths={[800, 1400, 2200]} quality={78} sizes="100vw" loading="lazy" />
+        <div class="copy">
+          <p class="eyebrow flag">Selected</p>
+          <h2>{t.name}</h2>
+          <p class="line">{tagline(t.g.caption) || seasonLabel(t.season)}</p>
+          <span class="ctas"><span class="pill">View gallery</span></span>
+        </div>
+      </a>
+    ))}
+
+    <div class="pairs">
+      {grid.map((t) => (
+        <a class="tile" href={`/${t.g.slug}`}>
+          <Image src={t.photo} alt="" class="fade" widths={[640, 1000, 1400]} quality={78} sizes="(max-width: 833px) 100vw, 50vw" loading="lazy" />
+          <div class="copy">
+            <p class="eyebrow">{seasonLabel(t.season)}</p>
+            <h2>{t.name}</h2>
+            <span class="ctas"><span class="pill small">View gallery</span></span>
+          </div>
+        </a>
+      ))}
+      {filmImg && (
+        <a class="tile light" href="/film">
+          <Image src={filmImg} alt="" class="fade" widths={[640, 1000, 1400]} quality={78} sizes="(max-width: 833px) 100vw, 50vw" loading="lazy" />
+          <div class="copy">
+            <p class="eyebrow">Lab</p>
+            <h2>Film, modelled</h2>
+            <p class="line">Kodak and Fujifilm looks built from datasheets.</p>
+            <span class="ctas"><span class="pill small">Compare</span></span>
+          </div>
+        </a>
+      )}
+    </div>
+  </div>
 </Base>
 
 <style>
-  figure { margin: 0 auto; width: fit-content; max-width: 1400px; }
-  figure :global(img) {
-    width: auto;
-    max-height: calc(100svh - 200px);
-    min-height: 240px;
-    object-fit: contain;
+  .hero { text-align: center; padding-top: 52px; }
+  .hero-text { padding: 0 var(--edge); animation: rise 900ms var(--ease) both; }
+  .hero-photo { margin-top: 44px; }
+  .hero-photo :global(img) { width: 100%; max-height: 88svh; object-fit: cover; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  @media (prefers-reduced-motion: reduce) { .hero-text { animation: none; } }
+
+  .tiles { display: grid; gap: 12px; padding-top: 12px; }
+  .tile {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    background: #000;
+    color: #fff;
+    text-align: center;
+    height: 692px;
   }
-  figcaption { display: flex; gap: 12px; align-items: baseline; padding-top: 16px; font-size: 13px; color: var(--secondary); }
-  .empty { border: 1px dashed var(--hairline); color: var(--muted); font-size: 13px; padding: 160px 20px; text-align: center; }
-  @media (max-width: 640px) {
-    figure :global(img) { max-height: none; min-height: 0; width: 100%; }
+  .tile :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 1200ms var(--ease), opacity 800ms var(--ease);
+  }
+  .tile:hover :global(img.in) { transform: scale(1.02); }
+  /* a soft shade under the words so they read on any photo */
+  .tile::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 65%;
+    z-index: 1;
+    background: linear-gradient(rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.3) 55%, rgb(0 0 0 / 0));
+    pointer-events: none;
+  }
+  .copy { position: relative; z-index: 2; padding: 52px var(--edge) 0; text-shadow: 0 1px 12px rgb(0 0 0 / 0.25); }
+  .tile.light .copy { text-shadow: none; }
+  .tile h2 { font-size: 56px; line-height: 1.07; font-weight: 600; letter-spacing: -0.005em; }
+  .line { font-size: 28px; line-height: 1.14; letter-spacing: 0.007em; margin: 6px auto 0; max-width: 28ch; }
+  .tile .eyebrow.flag { color: #ff9f5a; }
+  .tile .ctas { pointer-events: none; }
+
+  .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 12px 12px; }
+  .pairs .tile { height: 580px; }
+  .pairs .copy { padding-top: 46px; }
+  .pairs h2 { font-size: 40px; line-height: 1.1; letter-spacing: 0; }
+  .pairs .line { font-size: 21px; line-height: 1.19; }
+  .tile.light { background: var(--bg-alt); color: var(--ink); }
+  .tile.light::before { background: linear-gradient(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0)); }
+
+  @media (prefers-reduced-motion: reduce) { .tile :global(img) { transition: none; } .tile:hover :global(img.in) { transform: none; } }
+  @media (max-width: 833px) {
+    .pairs { grid-template-columns: 1fr; padding: 0; }
+    .tile, .pairs .tile { height: 500px; }
+    .tile h2 { font-size: 40px; line-height: 1.1; }
+    .line { font-size: 21px; }
+  }
+  @media (max-width: 734px) {
+    .hero { padding-top: 40px; }
+    .hero-photo { margin-top: 32px; }
+    .tile h2, .pairs h2 { font-size: 32px; line-height: 1.125; }
+    .line, .pairs .line { font-size: 19px; }
+    .copy, .pairs .copy { padding-top: 40px; }
   }
 </style>

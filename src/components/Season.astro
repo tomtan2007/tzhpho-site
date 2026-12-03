@@ -1,21 +1,15 @@
 ---
-// The site's one signature detail: a season code (S25, W26, F25) in mono.
+// Season marker: "W26" reads as "Winter 2026".
+import { seasonLabel } from '../data/galleries';
 interface Props {
   code: string;
+  short?: boolean; // keep the compact code, e.g. W26
 }
-const { code } = Astro.props;
+const { code, short = false } = Astro.props;
 ---
 
-{code && <span class="season">{code}</span>}
+{code && <span class="season" title={short ? seasonLabel(code) : undefined}>{short ? code : seasonLabel(code)}</span>}
 
 <style>
-  .season {
-    font-family: var(--mono);
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0;
-    color: var(--muted);
-    display: inline-block;
-    min-width: 4ch;
-  }
+  .season { font-variant-numeric: tabular-nums; }
 </style>

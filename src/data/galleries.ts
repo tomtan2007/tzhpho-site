@@ -102,3 +102,16 @@ export function splitTitle(title: string): { season: string; name: string } {
   const m = title.match(/^\s*([A-Za-z]\d{2})\s*\/\/\s*(.+)$/);
   return m ? { season: m[1].toUpperCase(), name: m[2] } : { season: '', name: title };
 }
+
+// "W26" -> "Winter 2026". Academic seasons: W = Jan-Apr, S = May-Aug, F = Sep-Dec.
+const seasonNames: Record<string, string> = { W: 'Winter', S: 'Summer', F: 'Fall' };
+export function seasonLabel(code: string): string {
+  if (!code) return '';
+  return `${seasonNames[code[0]] ?? code[0]} 20${code.slice(1)}`;
+}
+
+// First sentence of a caption, if it is short enough for a tagline.
+export function tagline(caption: string, max = 90): string {
+  const first = caption.split('\n\n')[0].match(/^.+?[.!?](?=\s|$)/)?.[0] ?? caption;
+  return first.length <= max ? first : '';
+}
