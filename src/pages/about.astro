@@ -1,6 +1,5 @@
 ---
 import Base from '../layouts/Base.astro';
-import { site } from '../data/site';
 ---
 
 <Base title="About">
@@ -28,19 +27,10 @@ import { site } from '../data/site';
     <section class="book" id="book" aria-labelledby="book-h">
       <h2 id="book-h">Book a shoot.</h2>
       <p>
-        I photograph club events, games and campus happenings around Ann Arbor. If you'd like me
-        to shoot yours, {site.formEndpoint ? 'send a note below.' : 'email me at the address above.'}
+        I photograph club events, games and campus happenings around Ann Arbor. Tell me what you
+        have in mind and I'll get back to you by email.
       </p>
-      {site.formEndpoint && (
-        <form action={site.formEndpoint} method="POST">
-          <label><span>Name</span><input name="name" autocomplete="name" required /></label>
-          <label><span>Email</span><input name="email" type="email" autocomplete="email" required /></label>
-          <label class="full"><span>What and when</span><input name="event" placeholder="Club, event, date" /></label>
-          <label class="full"><span>Message</span><textarea name="message" rows="4" required></textarea></label>
-          <input type="text" name="_gotcha" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
-          <button type="submit" class="pill">Send request</button>
-        </form>
-      )}
+      <a class="pill" href="/book">Request a shoot</a>
     </section>
   </article>
 </Base>
@@ -60,25 +50,7 @@ import { site } from '../data/site';
 
   .book { margin-top: 80px; background: var(--bg-alt); border-radius: 28px; padding: 56px; }
   .book p { font-size: 19px; line-height: 1.42; color: var(--secondary); margin: 12px 0 0; max-width: 36em; }
-  form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 32px; }
-  .full { grid-column: 1 / -1; }
-  label { display: grid; gap: 6px; }
-  label span { font-size: 14px; font-weight: 600; }
-  input, textarea {
-    font: inherit;
-    font-size: 17px;
-    color: var(--ink);
-    background: var(--bg);
-    border: 1px solid #86868b;
-    border-radius: 12px;
-    padding: 14px 16px;
-    transition: border-color 200ms var(--ease), box-shadow 200ms var(--ease);
-  }
-  input:focus, textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 4px rgb(0 113 227 / 0.25); }
-  input::placeholder { color: var(--muted); }
-  textarea { resize: vertical; }
-  .hp { position: absolute; left: -9999px; }
-  form .pill { justify-self: start; font: inherit; font-size: 17px; cursor: pointer; margin-top: 8px; }
+  .book .pill { margin-top: 24px; }
 
   @media (max-width: 734px) {
     .top { padding: 40px 0 48px; }
@@ -88,6 +60,5 @@ import { site } from '../data/site';
     dl div { grid-template-columns: 1fr; gap: 4px; }
     dt { font-size: 17px; }
     .book { padding: 32px 24px; border-radius: 18px; margin-left: calc(-1 * var(--edge) + 12px); margin-right: calc(-1 * var(--edge) + 12px); }
-    form { grid-template-columns: 1fr; }
   }
 </style>

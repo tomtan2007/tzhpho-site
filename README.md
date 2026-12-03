@@ -39,8 +39,10 @@ then point tzhpho.com's DNS at it.
 
 ## Switches and extras
 
-- `src/data/site.ts`: `goatcounter` (analytics code) and `formEndpoint` (booking form on
-  About). Empty = off.
+- `src/data/site.ts`: `goatcounter` (analytics code) and `formEndpoint` (the `/book`
+  page). With `formEndpoint` empty, the booking page's button opens the visitor's own
+  email app with the request written; set it and requests are emailed to you directly.
+  The dropdown choices on `/book` are lists at the top of `src/pages/book.astro`.
 - `dark: true` on a gallery in `src/data/galleries.ts` gives its photo viewer a near-black
   backdrop (used for night shoots).
 - Camera settings (shutter, aperture, focal length, ISO) show in the viewer automatically
