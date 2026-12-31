@@ -3,8 +3,8 @@ import Base from '../layouts/Base.astro';
 ---
 
 <Base title="About">
-  <article>
-    <header class="top">
+  <article class="wrap">
+    <header class="page-head">
       <h1 class="headline">Hi, I'm Tom</h1>
       <p class="lede">
         I'm an undergrad studying biomedical engineering at the University of Michigan. I document
@@ -12,53 +12,47 @@ import Base from '../layouts/Base.astro';
       </p>
     </header>
 
-    <section class="specs" aria-labelledby="specs-h">
-      <h2 id="specs-h">Tech specs</h2>
+    <section aria-labelledby="gear-h">
+      <h2 id="gear-h" class="title">Gear</h2>
       <dl>
         <div><dt>Camera</dt><dd>Sony a7C</dd></div>
         <div><dt>Lens</dt><dd>28–60mm f/4–5.6</dd></div>
         <div><dt>Editing</dt><dd>Lightroom, Photoshop</dd></div>
         <div><dt>Video and 3D</dt><dd>Premiere Pro, After Effects, Fusion 360</dd></div>
-        <div><dt>Email</dt><dd>tomtan [at] umich [dot] edu</dd></div>
-        <div><dt>Instagram</dt><dd><a class="more" href="https://instagram.com/tzhpho">@tzhpho</a></dd></div>
       </dl>
     </section>
 
-    <section class="book" id="book" aria-labelledby="book-h">
-      <h2 id="book-h">Book a shoot</h2>
-      <p>
-        I photograph club events, games and campus happenings around Ann Arbor. Tell me what you
-        have in mind and I'll get back to you by email.
-      </p>
-      <a class="pill" href="/book">Request a shoot</a>
+    <section aria-labelledby="contact-h">
+      <h2 id="contact-h" class="title">Contact</h2>
+      <dl>
+        <div><dt>Email</dt><dd>tomtan [at] umich [dot] edu</dd></div>
+        <div><dt>Instagram</dt><dd><a class="link" href="https://instagram.com/tzhpho">@tzhpho</a></dd></div>
+      </dl>
+    </section>
+
+    <section id="book" aria-labelledby="book-h">
+      <h2 id="book-h" class="title">Book a shoot</h2>
+      <div>
+        <p>
+          I photograph club events, games and campus happenings around Ann Arbor. Tell me what you
+          have in mind and I'll get back to you by email.
+        </p>
+        <a class="btn" href="/book">Request a shoot</a>
+      </div>
     </section>
   </article>
 </Base>
 
 <style>
-  article { max-width: calc(var(--text) + 2 * var(--edge)); margin: 0 auto; padding: 0 var(--edge); }
-  .top { padding: 64px 0 72px; }
-  .top .headline { font-size: 80px; line-height: 1.05; letter-spacing: -0.015em; }
-  .lede { font-size: 28px; line-height: 1.25; letter-spacing: 0.007em; color: var(--secondary); margin: 20px 0 0; max-width: 26em; }
-
-  h2 { font-size: 32px; line-height: 1.125; font-weight: 600; letter-spacing: 0.004em; }
-  .specs h2 { padding-bottom: 20px; border-bottom: 1px solid var(--hairline); }
-  dl { margin: 0; }
-  dl div { display: grid; grid-template-columns: 220px 1fr; gap: 20px; padding: 20px 0; border-bottom: 1px solid var(--hairline); }
-  dt { font-family: var(--display); font-size: 21px; font-weight: 600; letter-spacing: 0.011em; }
-  dd { margin: 0; font-size: 17px; padding-top: 4px; }
-
-  .book { margin-top: 80px; background: var(--bg-alt); border-radius: 28px; padding: 56px; }
-  .book p { font-size: 19px; line-height: 1.42; color: var(--secondary); margin: 12px 0 0; max-width: 36em; }
-  .book .pill { margin-top: 24px; }
-
+  section { display: grid; grid-template-columns: 1fr 2fr; gap: 16px var(--gap); padding: 32px 0; border-top: 1px solid var(--hairline); }
+  dl { margin: 0; display: grid; gap: 12px; }
+  dl div { display: grid; grid-template-columns: 10em 1fr; gap: 16px; }
+  dt { color: var(--secondary); }
+  dd { margin: 0; }
+  p { max-width: 60ch; }
+  .btn { margin-top: 20px; }
   @media (max-width: 734px) {
-    .top { padding: 40px 0 48px; }
-    .top .headline { font-size: 48px; }
-    .lede { font-size: 21px; }
-    h2 { font-size: 28px; }
-    dl div { grid-template-columns: 1fr; gap: 4px; }
-    dt { font-size: 17px; }
-    .book { padding: 32px 24px; border-radius: 18px; margin-left: calc(-1 * var(--edge) + 12px); margin-right: calc(-1 * var(--edge) + 12px); }
+    section { grid-template-columns: 1fr; }
+    dl div { grid-template-columns: 8em 1fr; }
   }
 </style>

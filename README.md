@@ -12,12 +12,14 @@ Photo portfolio, built with [Astro](https://astro.build). Replaces the Adobe Por
 
 Export from Lightroom (JPEG, sRGB, ~2560px long edge, quality ~85) into
 `src/photos/<gallery-slug>/`. Photos show in filename order, so name them
-`01.jpg`, `02.jpg`, ... Landscape shots span the full width; portrait shots
-pair up two across. Astro makes the resized web versions automatically.
+`01.jpg`, `02.jpg`, ... The first photo sits beside the caption; after it, landscape
+shots span the full width and portrait shots pair up two across. Astro makes the resized web versions automatically.
 
 - Home page hero: the first image in `src/photos/home/`.
-- Home page tiles and campaign cards use each gallery's first photo. Galleries
-  marked `selected` get a full-width tile on the home page and a "Selected" flag.
+- Covers everywhere use each gallery's first photo. Galleries marked `selected`
+  lead the home page and carry a "Selected" note on the campaigns index.
+- The page is black on white; the only colours are three season pastels (winter,
+  summer, fall), set as `--winter`, `--summer`, `--fall` in `src/layouts/Base.astro`.
 - `src/photos/campaigns/` is no longer shown anywhere since the 2026-12 redesign.
 
 ## Backups

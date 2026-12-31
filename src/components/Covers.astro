@@ -1,0 +1,72 @@
+---
+import { Image } from 'astro:assets';
+import Season from './Season.astro';
+import { photosIn } from '../data/photos';
+import { splitTitle, tagline, type Gallery } from '../data/galleries';
+
+// Gallery covers in justified rows: every photo in a row shares one height and
+// none are cropped. On phones they fall into two columns, or one with `lead`.
+interface Props {
+  galleries: Gallery[];
+  lead?: boolean; // larger set: adds each gallery's one-line caption
+}
+const { galleries, lead = false } = Astro.props;
+
+const items = galleries
+  .map((g) => ({ g, photos: photosIn(g.slug), ...splitTitle(g.title) }))
+  .filter((t) => t.photos.length)
+  .map((t) => ({ ...t, photo: t.photos[0], r: t.photos[0].width / t.photos[0].height }));
+
+// Fill a row until its photos are together this many times wider than tall.
+const full = lead ? 2 : 2.9;
+const rows: (typeof items)[] = [[]];
+for (const t of items) {
+  if (rows.at(-1)!.reduce((sum, x) => sum + x.r, 0) >= full) rows.push([]);
+  rows.at(-1)!.push(t);
+}
+const spare = (row: typeof items) => Math.max(0, full - 0.5 - row.reduce((sum, x) => sum + x.r, 0));
+---
+
+<div class:list={['covers', lead && 'lead', items.length % 2 && 'odd']}>
+  {rows.map((row) => (
+    <ul role="list" style={`--spare:${spare(row).toFixed(3)}`}>
+      {row.map((t) => (
+        <li style={`--r:${t.r.toFixed(4)}`}>
+          <a href={`/${t.g.slug}`}>
+            <span class="photo">
+              <Image src={t.photo} alt="" class="fade" widths={[480, 800, 1200]} quality={80} sizes={lead ? '(max-width: 734px) 100vw, 460px' : '(max-width: 734px) 50vw, 420px'} loading="lazy" />
+            </span>
+            <span class="name">{t.name}</span>
+            <span class="meta"><Season code={t.season} /> {t.photos.length} {t.photos.length === 1 ? 'photo' : 'photos'}</span>
+            {lead && tagline(t.g.caption, 70) && <span class="line">{tagline(t.g.caption, 70)}</span>}
+          </a>
+        </li>
+      ))}
+    </ul>
+  ))}
+</div>
+
+<style>
+  .covers { display: grid; gap: 48px; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--gap); }
+  ul::after { content: ''; flex: var(--spare) 1 0; margin-left: calc(-1 * var(--gap)); }
+  li { flex: var(--r) 1 0; min-width: 0; }
+  a { display: block; }
+  .photo { display: block; aspect-ratio: var(--r); background: var(--surface); }
+  .photo img { width: 100%; height: 100%; object-fit: cover; }
+  .name { display: block; margin-top: 12px; font-weight: 500; }
+  a:hover .name { text-decoration: underline; text-decoration-thickness: 1px; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; font-size: 14px; color: var(--secondary); }
+  .line { display: block; margin-top: 12px; max-width: 30em; color: var(--secondary); }
+
+  @media (max-width: 734px) {
+    .covers { grid-template-columns: 1fr 1fr; gap: 32px var(--gap); }
+    .covers.lead { grid-template-columns: 1fr; gap: 40px; }
+    ul { display: contents; }
+    ul::after { display: none; }
+    .covers:not(.lead) .photo { aspect-ratio: 4 / 5; }
+    /* an odd one out at the end takes the full row */
+    .covers.odd:not(.lead) ul:last-child li:last-child { grid-column: 1 / -1; }
+    .covers.odd:not(.lead) ul:last-child li:last-child .photo { aspect-ratio: 3 / 2; }
+  }
+</style>

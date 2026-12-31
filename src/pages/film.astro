@@ -19,14 +19,14 @@ const frames = [
   { id: 'cliffs', caption: 'sunlit cliffs, golden hour' },
   { id: 'night', caption: 'lit building at night' },
 ];
-const sizes = '(max-width: 1216px) 100vw, 1152px';
+const sizes = '(max-width: 1344px) 100vw, 1280px';
 ---
 
 <Base title="Film" description="Film looks for Lightroom, modelled from Kodak and Fujifilm datasheets rather than tuned by eye.">
   <div class="wrap">
-    <header class="intro">
+    <header class="page-head">
       <h1 class="headline">Film, modelled</h1>
-      <p>
+      <p class="lede">
         Most film presets are someone's taste. These are built from the manufacturers' own
         datasheets: each stock's characteristic curves and spectral sensitivities, run through a
         model of film and a scanner, then baked into a Lightroom profile for my Sony A7C.
@@ -67,12 +67,12 @@ const sizes = '(max-width: 1216px) 100vw, 1152px';
     <p class="note" data-stock-note>{stocks[0].note}</p>
 
     <section class="how">
-      <h2>How it's made</h2>
+      <h2 class="title">How it's made</h2>
       <ol class="steps">
-        <li><span>Datasheets.</span> Characteristic curves and spectral sensitivity plots for Portra 400, Gold 200 and Superia X-TRA 400, traced into numbers.</li>
-        <li><span>Exposure.</span> A fit from the A7C's colour response to each film's layers, so the camera "sees" the scene the way the emulsion would.</li>
-        <li><span>Film and scan.</span> The curves turn that exposure into dye density, then a modelled scan turns it back into a positive.</li>
-        <li><span>Lightroom.</span> The whole chain is baked into a 3D lookup table and saved as a creative profile, with a companion preset. In Lightroom it matches the renders here to within a barely visible difference.</li>
+        <li><h3>Datasheets</h3><p>Characteristic curves and spectral sensitivity plots for Portra 400, Gold 200 and Superia X-TRA 400, traced into numbers.</p></li>
+        <li><h3>Exposure</h3><p>A fit from the A7C's colour response to each film's layers, so the camera "sees" the scene the way the emulsion would.</p></li>
+        <li><h3>Film and scan</h3><p>The curves turn that exposure into dye density, then a modelled scan turns it back into a positive.</p></li>
+        <li><h3>Lightroom</h3><p>The whole chain is baked into a 3D lookup table and saved as a creative profile, with a companion preset. In Lightroom it matches the renders here to within a barely visible difference.</p></li>
       </ol>
       <p class="fine">
         The numbers that come from datasheets stay fixed; only labelled choices, like the scanner
@@ -121,57 +121,50 @@ const sizes = '(max-width: 1216px) 100vw, 1152px';
 </script>
 
 <style>
-  .wrap { max-width: calc(var(--wide) + 2 * var(--edge)); margin: 0 auto; padding: 0 var(--edge); }
-  .intro { text-align: center; padding: 64px 0 48px; }
-  .intro .headline { font-size: 80px; line-height: 1.05; letter-spacing: -0.015em; }
-  .intro p { max-width: 34em; margin: 20px auto 0; font-size: 21px; line-height: 1.38; letter-spacing: 0.011em; color: var(--secondary); }
-
-  .compare { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 18px; background: var(--bg-alt); user-select: none; }
-  .frame { position: absolute; inset: 0; opacity: 0; transition: opacity 500ms var(--ease); }
+  /* the slider and its controls always fit on one screen together */
+  .compare, .controls { width: min(100%, calc((100svh - 136px) * 1.5)); }
+  .compare { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: var(--surface); user-select: none; }
+  .frame { position: absolute; inset: 0; opacity: 0; transition: opacity 300ms var(--ease); }
   .frame.on { opacity: 1; }
   .frame :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .frame :global(img.film) { clip-path: inset(0 0 0 var(--pos)); opacity: 0; transition: opacity 400ms var(--ease); }
+  .frame :global(img.film) { clip-path: inset(0 0 0 var(--pos)); opacity: 0; transition: opacity 300ms var(--ease); }
   .frame :global(img.film.on) { opacity: 1; }
-  .handle { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 4px rgb(0 0 0 / 0.25); pointer-events: none; }
-  .handle::after { content: ''; position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: rgb(255 255 255 / 0.72); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 2px 8px rgb(0 0 0 / 0.2); }
-  .tag { position: absolute; bottom: 16px; font-size: 12px; font-weight: 600; color: var(--ink); background: rgb(255 255 255 / 0.72); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 4px 12px; border-radius: 980px; pointer-events: none; }
+  .handle { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff; pointer-events: none; }
+  .handle::after { content: ''; position: absolute; top: 50%; left: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.24); }
+  .tag { position: absolute; bottom: 16px; font-size: 14px; line-height: 20px; background: var(--bg); padding: 4px 8px; pointer-events: none; }
   .tag.left { left: 16px; }
   .tag.right { right: 16px; }
   input[type='range'] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
-  .compare:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 4px; }
+  .compare:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 4px; }
 
-  .controls { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-top: 24px; flex-wrap: wrap; }
-  /* segmented control */
-  .stocks { display: inline-flex; padding: 4px; border-radius: 980px; background: #e8e8ed; }
-  .stocks button { font: inherit; font-size: 14px; letter-spacing: -0.016em; background: none; border: 0; padding: 8px 20px; border-radius: 980px; color: var(--ink); cursor: pointer; transition: background 200ms var(--ease), box-shadow 200ms var(--ease); }
-  .stocks button[aria-checked='true'] { background: var(--bg); box-shadow: 0 1px 4px rgb(0 0 0 / 0.14); font-weight: 600; }
-  .frames { display: flex; gap: 12px; }
-  .frames button { width: 72px; aspect-ratio: 3 / 2; padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; background: none; cursor: pointer; opacity: 0.6; transition: opacity 200ms var(--ease), border-color 200ms var(--ease); }
+  .controls { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; margin-top: 16px; flex-wrap: wrap; }
+  .stocks { display: flex; gap: 24px; }
+  .stocks button { font: inherit; background: none; border: 0; padding: 8px 0; color: var(--secondary); text-underline-offset: 4px; cursor: pointer; transition: color 160ms var(--ease); }
+  .stocks button:hover { color: var(--ink); }
+  .stocks button[aria-checked='true'] { color: var(--ink); font-weight: 500; text-decoration: underline; }
+  .frames { display: flex; gap: 8px; }
+  .frames button { width: 72px; aspect-ratio: 3 / 2; padding: 0; border: 0; background: none; cursor: pointer; opacity: 0.6; transition: opacity 160ms var(--ease); }
   .frames button:hover { opacity: 1; }
-  .frames button[aria-checked='true'] { opacity: 1; border-color: var(--blue); }
+  .frames button[aria-checked='true'] { opacity: 1; outline: 2px solid var(--ink); outline-offset: 2px; }
+  .frames button:focus-visible { opacity: 1; outline: 2px solid var(--ink); outline-offset: 4px; }
   .frames :global(img) { width: 100%; height: 100%; object-fit: cover; }
-  .note { margin: 16px 0 0; font-size: 17px; color: var(--secondary); }
+  .note { margin-top: 8px; color: var(--secondary); }
 
-  .how { margin-top: 120px; }
-  h2 { font-size: 48px; line-height: 1.08; font-weight: 600; letter-spacing: -0.003em; margin-bottom: 36px; }
-  .steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
-  .steps li { counter-increment: step; background: var(--bg-alt); border-radius: 18px; padding: 32px 28px 36px; font-size: 17px; line-height: 1.47; color: var(--secondary); }
-  .steps li::before { content: counter(step); display: block; font-family: var(--display); font-size: 40px; font-weight: 600; line-height: 1; color: var(--ink); margin-bottom: 20px; }
-  .steps li span { display: block; font-family: var(--display); font-size: 21px; color: var(--ink); font-weight: 600; margin-bottom: 8px; }
-  .fine { margin-top: 32px; max-width: 46em; font-size: 14px; line-height: 1.43; color: var(--secondary); }
+  .how { margin-top: 96px; display: grid; grid-template-columns: 1fr 2fr; gap: 24px var(--gap); }
+  .steps { margin: 0; padding: 0; list-style: none; }
+  .steps li { padding: 20px 0; border-bottom: 1px solid var(--hairline); display: grid; grid-template-columns: 10em 1fr; gap: 4px 16px; }
+  .steps li:first-child { padding-top: 0; }
+  .steps h3 { font-size: 16px; }
+  .steps p { max-width: 60ch; color: var(--secondary); }
+  .fine { grid-column: 2; max-width: 65ch; font-size: 14px; color: var(--secondary); }
 
   @media (prefers-reduced-motion: reduce) { .frame, .frame :global(img.film) { transition: none; } }
-  @media (max-width: 1068px) { .steps { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 734px) {
-    .intro { padding-top: 40px; }
-    .intro .headline { font-size: 48px; }
-    .intro p { font-size: 19px; }
-    .compare { border-radius: 12px; }
     .controls { flex-direction: column; align-items: flex-start; }
-    .stocks button { padding: 8px 12px; }
+    .stocks { gap: 20px; }
     .frames button { width: 60px; }
-    .how { margin-top: 80px; }
-    h2 { font-size: 32px; }
-    .steps { grid-template-columns: 1fr; }
+    .how { margin-top: 64px; grid-template-columns: 1fr; }
+    .steps li { grid-template-columns: 1fr; }
+    .fine { grid-column: 1; }
   }
 </style>

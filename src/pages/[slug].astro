@@ -2,9 +2,10 @@
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import PhotoGrid from '../components/PhotoGrid.astro';
+import Season from '../components/Season.astro';
 import Viewer from '../components/Viewer.astro';
-import { galleries, splitTitle, seasonLabel, type Gallery } from '../data/galleries';
-import { photosIn, tintOf } from '../data/photos';
+import { galleries, splitTitle, type Gallery } from '../data/galleries';
+import { photosIn } from '../data/photos';
 
 export function getStaticPaths() {
   return galleries.map((g, i) => ({
@@ -19,100 +20,57 @@ const { season, name } = splitTitle(g.title);
 const neighbours = [
   prev && { dir: 'Previous', g: prev, ...splitTitle(prev.title), photo: photosIn(prev.slug)[0] },
   next && { dir: 'Next', g: next, ...splitTitle(next.title), photo: photosIn(next.slug)[0] },
-].filter(Boolean) as { dir: string; g: Gallery; season: string; name: string; photo?: any }[];
-const tints = await Promise.all(neighbours.map((n) => (n.photo ? tintOf(n.photo) : '')));
+];
 ---
 
-<Base title={name} image={photos[0]} description={g.caption.split('\n\n')[0]} stickyNav={false}>
-  <nav class="localnav" aria-label="This gallery">
-    <div class="ln-inner">
-      <a class="ln-title" href="/campaigns" aria-label={`${name}, back to all campaigns`}>{name}</a>
-      <div class="ln-right">
-        <span class="ln-count">{photos.length} {photos.length === 1 ? 'photo' : 'photos'}</span>
-        {next
-          ? <a class="pill small" href={`/${next.slug}`}>Next gallery</a>
-          : <a class="pill small" href="/campaigns">All campaigns</a>}
+<Base title={name} image={photos[0]} description={g.caption.split('\n\n')[0]}>
+  <div class="wrap">
+    <PhotoGrid photos={photos} folder={g.slug} alt={name}>
+      <h1>{name}</h1>
+      <p class="meta"><Season code={season} /> {photos.length} {photos.length === 1 ? 'photo' : 'photos'}{g.selected && ', selected work'}</p>
+      {g.subtitle && <p class="sub">{g.subtitle}</p>}
+      <div class="caption">
+        {g.caption.split('\n\n').map((para) => <p>{para}</p>)}
       </div>
-    </div>
-  </nav>
+    </PhotoGrid>
 
-  <PhotoGrid photos={photos} folder={g.slug} alt={name}>
-    <h1 class="headline">{name}</h1>
-    <p class="sub">{seasonLabel(season)}{g.selected && <span class="flag">Selected work</span>}{g.subtitle && <><br />{g.subtitle}</>}</p>
-    <div class="caption">
-      {g.caption.split('\n\n').map((para) => <p>{para}</p>)}
-    </div>
-  </PhotoGrid>
-
-  <section class="band alt pager" aria-labelledby="pager-h">
-    <div class="band-inner">
-    <div class="band-head">
-      <h2 id="pager-h">Keep looking</h2>
-      <a class="more" href="/campaigns">All campaigns</a>
-    </div>
-    <div class="cards">
-      {neighbours.map((n, k) => (
-        <a class="card" href={`/${n.g.slug}`}>
-          <span class="frame" style={`--tint:${tints[k]}`}>
-            {n.photo && <Image src={n.photo} alt="" class="fade" widths={[640, 1000, 1400]} quality={78} sizes="(max-width: 734px) 100vw, 594px" loading="lazy" />}
-          </span>
-          <span class="card-text">
+    <nav class="pager" aria-label="More campaigns">
+      {neighbours.map((n) => n ? (
+        <a href={`/${n.g.slug}`}>
+          {n.photo && <Image src={n.photo} alt="" class="fade" widths={[160, 240]} quality={78} sizes="80px" loading="lazy" />}
+          <span>
+            <span class="dir">{n.dir}</span>
             <span class="name">{n.name}</span>
-            <span class="when">{n.dir} gallery, {seasonLabel(n.season)}</span>
+            <Season code={n.season} />
           </span>
         </a>
+      ) : (
+        <a href="/campaigns"><span><span class="name">All campaigns</span></span></a>
       ))}
-    </div>
-    </div>
-  </section>
+    </nav>
+  </div>
 
   <Viewer dark={g.dark} />
 </Base>
 
 <style>
-  .localnav {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    height: 52px;
-    background: rgb(255 255 255 / 0.72);
-    backdrop-filter: saturate(180%) blur(20px);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    border-bottom: 1px solid rgb(0 0 0 / 0.16);
-  }
-  .ln-inner {
-    max-width: 1024px;
-    height: 100%;
-    margin: 0 auto;
-    padding: 0 var(--edge);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-  .ln-title { font-family: var(--display); font-size: 21px; font-weight: 600; letter-spacing: 0.011em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ln-right { display: flex; align-items: center; gap: 20px; flex-shrink: 0; }
-  .ln-count { font-size: 12px; color: var(--secondary); }
+  h1 { font-size: 32px; line-height: 1.15; letter-spacing: -0.02em; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; font-size: 14px; color: var(--secondary); }
+  .sub { margin-top: 8px; font-size: 14px; color: var(--secondary); }
+  .caption { margin-top: 24px; display: grid; gap: 12px; color: var(--secondary); max-width: 44ch; }
 
-  .sub { font-size: 14px; color: var(--secondary); margin: 16px 0 0; }
-  .sub .flag { color: var(--flag); font-weight: 600; margin-left: 12px; }
-  .caption { margin-top: 24px; }
-  .caption p { font-size: 21px; line-height: 1.38; letter-spacing: 0.011em; color: var(--secondary); margin: 0 auto 16px; max-width: 34em; }
+  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 24px var(--gap); margin-top: 96px; padding-top: 24px; border-top: 1px solid var(--hairline); }
+  .pager a { display: flex; align-items: center; gap: 16px; }
+  .pager a:last-child { flex-direction: row-reverse; text-align: right; }
+  .pager img { width: 80px; height: 100px; object-fit: cover; background: var(--surface); }
+  .dir, .name { display: block; }
+  .dir { font-size: 14px; color: var(--secondary); }
+  .name { font-weight: 500; margin-bottom: 8px; }
+  .pager a:hover .name { text-decoration: underline; text-decoration-thickness: 1px; }
 
-  .pager { margin-top: 120px; }
-  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 24px; }
-  .card { display: block; }
-  .card .frame { aspect-ratio: 3 / 2; }
-  .card:hover .name { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
-  .card-text { display: grid; gap: 4px; padding-top: 20px; }
-  .name { font-family: var(--display); font-size: 24px; line-height: 1.17; font-weight: 600; letter-spacing: 0.009em; }
-  .when { font-size: 14px; color: var(--secondary); }
-
-    @media (max-width: 734px) {
-    .ln-title { font-size: 17px; }
-    .ln-count { display: none; }
-    .caption p { font-size: 19px; }
-    .pager { margin-top: 80px; }
-    .cards { grid-template-columns: 1fr; }
+  @media (max-width: 734px) {
+    h1 { font-size: 28px; }
+    .pager { grid-template-columns: 1fr; margin-top: 64px; }
+    .pager a:last-child { flex-direction: row; text-align: left; }
   }
 </style>

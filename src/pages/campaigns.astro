@@ -1,151 +1,93 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
-import { galleries, groups, splitTitle, seasonLabel } from '../data/galleries';
-import { photosIn, tintOf } from '../data/photos';
+import Season from '../components/Season.astro';
+import { galleries, groups, splitTitle } from '../data/galleries';
+import { photosIn } from '../data/photos';
 
-// Every gallery, one scrolling shelf per group.
-const shelves = await Promise.all(groups.map(async (group) => ({
-  group,
-  items: await Promise.all(galleries
-    .filter((g) => g.group === group)
-    .map(async (g) => {
-      const photo = photosIn(g.slug)[0];
-      return { g, photo, tint: photo ? await tintOf(photo) : '', count: photosIn(g.slug).length, ...splitTitle(g.title) };
-    })),
-})));
+// An index of every gallery beside one photo. Hovering or focusing a title
+// swaps in that gallery's cover; on phones each row carries its own thumbnail.
+const covers = galleries
+  .map((g) => ({ slug: g.slug, selected: g.selected, photo: photosIn(g.slug)[0] }))
+  .filter((c) => c.photo);
+const resting = (covers.find((c) => c.selected) ?? covers[0])?.slug;
 ---
 
 <Base title="Campaigns" description="Every shoot by Tom Tan, grouped by where it happened.">
-  <header class="top">
-    <h1 class="headline">Campaigns</h1>
-    <p class="lede">{galleries.length} galleries, from Ann Arbor to the canyons out west.</p>
-  </header>
+  <div class="wrap">
+    <header class="page-head">
+      <h1 class="headline">Campaigns</h1>
+      <p class="lede">{galleries.length} galleries, from Ann Arbor to the canyons out west.</p>
+    </header>
 
-  {shelves.map((s, k) => (
-    <section class="shelf" aria-labelledby={`shelf-${k}`}>
-      <div class="shelf-head">
-        <h2 id={`shelf-${k}`}>{s.group}<span>{s.items.length} {s.items.length === 1 ? 'gallery' : 'galleries'}</span></h2>
-        <div class="paddles" hidden data-paddles>
-          <button type="button" data-dir="-1" aria-label={`Scroll ${s.group} back`}><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M20.5 11.5 14 18l6.5 6.5" /></svg></button>
-          <button type="button" data-dir="1" aria-label={`Scroll ${s.group} forward`}><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M15.5 11.5 22 18l-6.5 6.5" /></svg></button>
-        </div>
-      </div>
-      <ul class="track" data-track>
-        {s.items.map((t, i) => (
-          <li>
-            <a class="card" href={`/${t.g.slug}`}>
-              <span class="photo" style={`--tint:${t.tint}`}>
-                {t.photo && <Image src={t.photo} alt="" class="fade" widths={[480, 800]} quality={78} sizes="400px" loading={k === 0 && i < 3 ? 'eager' : 'lazy'} />}
-              </span>
-              <span class="text">
-                {t.g.selected && <span class="flag">Selected</span>}
-                <span class="name">{t.name}</span>
-                <span class="meta">{seasonLabel(t.season)}, {t.count} {t.count === 1 ? 'photo' : 'photos'}</span>
-              </span>
-            </a>
-          </li>
+    <div class="index">
+      <div class="list" data-list>
+        {groups.map((group, k) => (
+          <section aria-labelledby={`group-${k}`}>
+            <h2 id={`group-${k}`}>{group}</h2>
+            <ul>
+              {galleries.filter((g) => g.group === group).map((g) => {
+                const { season, name } = splitTitle(g.title);
+                const photo = photosIn(g.slug)[0];
+                return (
+                  <li>
+                    <a href={`/${g.slug}`} data-slug={g.slug}>
+                      {photo && <Image src={photo} alt="" class="thumb" widths={[160]} quality={75} sizes="64px" loading="lazy" />}
+                      <span class="name">{name}{g.selected && <span class="sel">Selected</span>}</span>
+                      <Season code={season} />
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         ))}
-      </ul>
-    </section>
-  ))}
+      </div>
+
+      <div class="stage" aria-hidden="true" data-stage>
+        {covers.map((c) => (
+          <Image src={c.photo} alt="" data-cover={c.slug} class:list={[c.slug === resting && 'show']} widths={[640, 1000]} quality={80} sizes="(max-width: 734px) 1px, 500px" loading={c.slug === resting ? 'eager' : 'lazy'} />
+        ))}
+      </div>
+    </div>
+  </div>
 </Base>
 
 <script>
-  document.querySelectorAll<HTMLElement>('.shelf').forEach((shelf) => {
-    const track = shelf.querySelector<HTMLElement>('[data-track]')!;
-    const paddles = shelf.querySelector<HTMLElement>('[data-paddles]')!;
-    const [back, fwd] = paddles.querySelectorAll<HTMLButtonElement>('button');
-    const update = () => {
-      const max = track.scrollWidth - track.clientWidth;
-      paddles.hidden = max <= 4;
-      back.disabled = track.scrollLeft <= 4;
-      fwd.disabled = track.scrollLeft >= max - 4;
-    };
-    paddles.querySelectorAll<HTMLButtonElement>('button').forEach((b) =>
-      b.addEventListener('click', () => {
-        const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-        track.scrollBy({ left: Number(b.dataset.dir) * track.clientWidth * 0.8, behavior: smooth ? 'smooth' : 'auto' });
-      }),
-    );
-    track.addEventListener('scroll', update, { passive: true });
-    addEventListener('resize', update);
-    update();
-  });
+  const stage = document.querySelector('[data-stage]');
+  if (stage) {
+    const show = (slug: string) =>
+      stage.querySelectorAll<HTMLElement>('[data-cover]').forEach((img) => img.classList.toggle('show', img.dataset.cover === slug));
+    document.querySelectorAll<HTMLAnchorElement>('[data-list] a[data-slug]').forEach((a) => {
+      a.addEventListener('pointerenter', () => show(a.dataset.slug!));
+      a.addEventListener('focus', () => show(a.dataset.slug!));
+    });
+  }
 </script>
 
 <style>
-  .top {
-    max-width: calc(var(--wide) + 2 * var(--edge));
-    margin: 0 auto;
-    padding: 64px var(--edge) 40px;
-  }
-  .top .headline { font-size: 80px; line-height: 1.05; letter-spacing: -0.015em; }
-  .lede { font-size: 28px; line-height: 1.14; letter-spacing: 0.007em; color: var(--secondary); margin: 12px 0 0; max-width: 24em; }
+  .index { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 64px; align-items: start; }
+  section + section { margin-top: 40px; }
+  h2 { font-size: 14px; font-weight: 400; color: var(--secondary); padding-bottom: 8px; border-bottom: 1px solid var(--hairline); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li a { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--hairline); }
+  .thumb { display: none; }
+  .name { flex: 1; font-size: 20px; line-height: 28px; letter-spacing: -0.01em; }
+  .sel { margin-left: 12px; font-size: 14px; letter-spacing: 0; color: var(--muted); }
+  a:hover .name { text-decoration: underline; text-decoration-thickness: 1px; }
+  .sel { display: inline-block; }
 
-  .shelf { --inset: max(var(--edge), (100vw - var(--wide)) / 2); padding-top: 36px; }
-  .shelf-head {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 0 var(--inset);
-    margin-bottom: 20px;
-  }
-  .shelf h2 { font-size: 28px; line-height: 1.14; font-weight: 600; letter-spacing: 0.007em; }
-  .shelf h2 span { font-weight: 600; color: var(--muted); margin-left: 0.4em; }
+  .stage { position: sticky; top: 32px; aspect-ratio: 4 / 5; max-height: calc(100svh - 64px); width: 100%; background: var(--surface); overflow: hidden; }
+  .stage :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 300ms var(--ease); }
+  .stage :global(img.show) { opacity: 1; }
 
-  .paddles { display: flex; gap: 12px; }
-  .paddles[hidden] { display: none; }
-  .paddles button {
-    width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
-    background: rgb(210 210 215 / 0.64); color: var(--ink); cursor: pointer;
-    transition: background 200ms var(--ease), opacity 200ms var(--ease);
-  }
-  .paddles button:hover { background: rgb(223 223 227 / 0.9); }
-  .paddles button:disabled { opacity: 0.35; cursor: default; }
-  .paddles svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-
-  .track {
-    list-style: none;
-    margin: 0;
-    padding: 12px var(--inset) 40px;
-    display: flex;
-    gap: 20px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--inset);
-    scrollbar-width: none;
-  }
-  .track::-webkit-scrollbar { display: none; }
-  .track li { flex: 0 0 auto; scroll-snap-align: start; }
-  .card {
-    display: flex;
-    flex-direction: column;
-    width: 360px;
-    height: 100%;
-    border-radius: 18px;
-    overflow: hidden;
-    background: var(--bg);
-    box-shadow: 2px 4px 12px rgb(0 0 0 / 0.08);
-    transition: box-shadow 200ms var(--ease);
-  }
-  .card:hover { box-shadow: 2px 4px 16px rgb(0 0 0 / 0.14); }
-  .card:hover .name { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
-  .photo { display: block; aspect-ratio: 4 / 5; background: var(--tint, var(--bg-alt)); overflow: hidden; }
-  .photo :global(img) { width: 100%; height: 100%; object-fit: cover; }
-  .text { display: grid; gap: 4px; padding: 24px 28px 28px; }
-  .flag { font-size: 12px; font-weight: 600; color: var(--flag); }
-  .name { font-family: var(--display); font-size: 24px; line-height: 1.17; font-weight: 600; letter-spacing: 0.009em; }
-  .meta { font-size: 14px; color: var(--secondary); }
-
-  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .stage :global(img) { transition: none; } }
+  @media (max-width: 1000px) { .index { gap: 32px; } }
   @media (max-width: 734px) {
-    .top { padding-top: 40px; }
-    .top .headline { font-size: 48px; }
-    .lede { font-size: 21px; }
-    .shelf h2 { font-size: 24px; }
-    .card { width: 280px; }
-    .track { gap: 16px; }
+    .index { grid-template-columns: 1fr; }
+    .stage { display: none; }
+    .thumb { display: block; width: 64px; height: 80px; object-fit: cover; background: var(--surface); }
+    .name { font-size: 16px; line-height: 24px; letter-spacing: 0; }
+    .sel { display: block; margin-left: 0; line-height: 20px; }
   }
 </style>
