@@ -11,6 +11,9 @@ export interface Gallery {
   selected?: boolean; // marked ^ on the campaigns page
   subtitle?: string; // e.g. a timestamp line under the title
   caption: string;
+  lead?: number; // width of the opening photo in px, out of the 1152px page
+  text?: number; // width of the title and caption beside it, in px
+  rows?: number[]; // photos per row after the first; default pairs up portraits
   dark?: boolean; // night shoot: the photo viewer uses a near-black backdrop
 }
 
@@ -24,12 +27,16 @@ export const groups = [
 export const galleries: Gallery[] = [
   {
     slug: 'bryce-canyon-national-park',
+    lead: 692,
+    text: 310,
     title: 'W26 // bryce canyon national park',
     group: 'Expeditions',
     caption: 'Closest to what I think would be Minecraft in real life.',
   },
   {
     slug: 'w26-antelope-canyons',
+    lead: 698,
+    text: 320,
     title: 'W26 // antelope canyons',
     group: 'Expeditions',
     selected: true,
@@ -37,6 +44,8 @@ export const galleries: Gallery[] = [
   },
   {
     slug: 's25-four-seasons-hualalai',
+    lead: 652,
+    text: 360,
     title: 'S25 // four seasons hualalai',
     group: 'Expeditions',
     caption:
@@ -44,6 +53,8 @@ export const galleries: Gallery[] = [
   },
   {
     slug: 'umich-basketball-national-championship',
+    lead: 669,
+    text: 300,
     title: 'W26 // umich basketball national championship',
     group: 'University of Michigan',
     selected: true,
@@ -51,6 +62,8 @@ export const galleries: Gallery[] = [
   },
   {
     slug: 'ross-under-fog',
+    lead: 664,
+    text: 330,
     dark: true,
     title: 'W26 // ross under fog',
     group: 'University of Michigan',
@@ -61,12 +74,16 @@ export const galleries: Gallery[] = [
   },
   {
     slug: 'law-quad',
+    lead: 623,
+    text: 320,
     title: 'F25 // law quad',
     group: 'University of Michigan',
     caption: 'One of the most photogenic places on campus. No description needed.',
   },
   {
     slug: 'ross-summer',
+    lead: 664,
+    text: 320,
     title: 'S25 // ross in the summer',
     group: 'University of Michigan',
     subtitle: '07302025 @ 4:22.36',
@@ -75,6 +92,8 @@ export const galleries: Gallery[] = [
   },
   {
     slug: '02232026',
+    lead: 618,
+    text: 320,
     title: 'W26 // 02232026',
     group: 'Michigan Magic',
     caption:
@@ -82,6 +101,9 @@ export const galleries: Gallery[] = [
   },
   {
     slug: 'winterfest-26',
+    lead: 686,
+    text: 320,
+    rows: [1, 2],
     title: 'W26 // winterfest',
     group: 'Michigan Magic',
     caption:
@@ -89,6 +111,8 @@ export const galleries: Gallery[] = [
   },
   {
     slug: 'lowlight-nichols-arboretum',
+    lead: 824,
+    text: 245,
     dark: true,
     title: 'W26 // lowlight nichols arboretum',
     group: 'Misc.',
@@ -123,10 +147,4 @@ const seasonNames: Record<string, string> = { W: 'Winter', S: 'Summer', F: 'Fall
 export function seasonLabel(code: string): string {
   if (!code) return '';
   return `${seasonNames[code[0]] ?? code[0]} 20${code.slice(1)}`;
-}
-
-// First sentence of a caption, if it is short enough for a tagline.
-export function tagline(caption: string, max = 90): string {
-  const first = caption.split('\n\n')[0].match(/^.+?[.!?](?=\s|$)/)?.[0] ?? caption;
-  return first.length <= max ? first : '';
 }

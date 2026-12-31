@@ -1,93 +1,46 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
-import Season from '../components/Season.astro';
-import { galleries, groups, splitTitle } from '../data/galleries';
+import { galleries, groups } from '../data/galleries';
 import { photosIn } from '../data/photos';
 
-// An index of every gallery beside one photo. Hovering or focusing a title
-// swaps in that gallery's cover; on phones each row carries its own thumbnail.
-const covers = galleries
-  .map((g) => ({ slug: g.slug, selected: g.selected, photo: photosIn(g.slug)[0] }))
-  .filter((c) => c.photo);
-const resting = (covers.find((c) => c.selected) ?? covers[0])?.slug;
+// Side image: the first photo in src/photos/campaigns/.
+const side = photosIn('campaigns')[0];
 ---
 
-<Base title="Campaigns" description="Every shoot by Tom Tan, grouped by where it happened.">
+<Base title="CAMPAIGNS" description="Every shoot by Tom Tan, grouped by where it happened.">
+  <h1 class="sr">Campaigns</h1>
   <div class="wrap">
-    <header class="page-head">
-      <h1 class="headline">Campaigns</h1>
-      <p class="lede">{galleries.length} galleries, from Ann Arbor to the canyons out west.</p>
-    </header>
-
-    <div class="index">
-      <div class="list" data-list>
-        {groups.map((group, k) => (
-          <section aria-labelledby={`group-${k}`}>
-            <h2 id={`group-${k}`}>{group}</h2>
-            <ul>
-              {galleries.filter((g) => g.group === group).map((g) => {
-                const { season, name } = splitTitle(g.title);
-                const photo = photosIn(g.slug)[0];
-                return (
-                  <li>
-                    <a href={`/${g.slug}`} data-slug={g.slug}>
-                      {photo && <Image src={photo} alt="" class="thumb" widths={[160]} quality={75} sizes="64px" loading="lazy" />}
-                      <span class="name">{name}{g.selected && <span class="sel">Selected</span>}</span>
-                      <Season code={season} />
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
-      </div>
-
-      <div class="stage" aria-hidden="true" data-stage>
-        {covers.map((c) => (
-          <Image src={c.photo} alt="" data-cover={c.slug} class:list={[c.slug === resting && 'show']} widths={[640, 1000]} quality={80} sizes="(max-width: 734px) 1px, 500px" loading={c.slug === resting ? 'eager' : 'lazy'} />
-        ))}
-      </div>
+    {side && <Image src={side} alt="" class="fade side" widths={[640, 1000]} quality={80} sizes="(max-width: 734px) 100vw, 452px" loading="eager" />}
+    <div class="list">
+      {groups.map((group) => (
+        <section>
+          <h2>{group}</h2>
+          <ul>
+            {galleries.filter((g) => g.group === group).map((g) => (
+              <li><a href={`/${g.slug}`}>{g.title}</a>{g.selected && ' ^'}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <p>(^) selected works</p>
     </div>
   </div>
 </Base>
 
-<script>
-  const stage = document.querySelector('[data-stage]');
-  if (stage) {
-    const show = (slug: string) =>
-      stage.querySelectorAll<HTMLElement>('[data-cover]').forEach((img) => img.classList.toggle('show', img.dataset.cover === slug));
-    document.querySelectorAll<HTMLAnchorElement>('[data-list] a[data-slug]').forEach((a) => {
-      a.addEventListener('pointerenter', () => show(a.dataset.slug!));
-      a.addEventListener('focus', () => show(a.dataset.slug!));
-    });
-  }
-</script>
-
 <style>
-  .index { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 64px; align-items: start; }
-  section + section { margin-top: 40px; }
-  h2 { font-size: 14px; font-weight: 400; color: var(--secondary); padding-bottom: 8px; border-bottom: 1px solid var(--hairline); }
+  .wrap { display: grid; grid-template-columns: 452fr 661fr; gap: 39px; align-items: start; }
+  .side { width: 100%; }
+  .list { padding-top: 88px; }
+  section { margin-bottom: 40px; }
+  h2 { font-weight: 700; text-transform: uppercase; }
   ul { list-style: none; margin: 0; padding: 0; }
-  li a { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--hairline); }
-  .thumb { display: none; }
-  .name { flex: 1; font-size: 20px; line-height: 28px; letter-spacing: -0.01em; }
-  .sel { margin-left: 12px; font-size: 14px; letter-spacing: 0; color: var(--muted); }
-  a:hover .name { text-decoration: underline; text-decoration-thickness: 1px; }
-  .sel { display: inline-block; }
-
-  .stage { position: sticky; top: 32px; aspect-ratio: 4 / 5; max-height: calc(100svh - 64px); width: 100%; background: var(--surface); overflow: hidden; }
-  .stage :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 300ms var(--ease); }
-  .stage :global(img.show) { opacity: 1; }
-
-  @media (prefers-reduced-motion: reduce) { .stage :global(img) { transition: none; } }
-  @media (max-width: 1000px) { .index { gap: 32px; } }
+  li { margin-top: 10px; }
+  a { text-decoration: underline; }
+  a:hover { color: var(--secondary); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @media (max-width: 734px) {
-    .index { grid-template-columns: 1fr; }
-    .stage { display: none; }
-    .thumb { display: block; width: 64px; height: 80px; object-fit: cover; background: var(--surface); }
-    .name { font-size: 16px; line-height: 24px; letter-spacing: 0; }
-    .sel { display: block; margin-left: 0; line-height: 20px; }
+    .wrap { grid-template-columns: 1fr; gap: 0; }
+    .list { padding: 40px 8px 0; }
   }
 </style>

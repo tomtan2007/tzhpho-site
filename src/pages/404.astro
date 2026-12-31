@@ -3,16 +3,16 @@ import Base from '../layouts/Base.astro';
 ---
 
 <Base title="Not found">
-  <div class="wrap"><div class="page-head">
-    <h1 class="headline">This page has passed</h1>
-    <p class="lede">Whatever was here is gone, or never was. Try one of these instead.</p>
-    <div class="ctas">
-      <a class="btn" href="/">Go home</a>
-      <a class="link" href="/campaigns">Browse campaigns</a>
-    </div>
-  </div></div>
+  <div>
+    <h1>PAGE NOT FOUND</h1>
+    <p><a href="/">home</a></p>
+    <p><a href="/campaigns">campaigns</a></p>
+  </div>
 </Base>
 
 <style>
-  .ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-top: 28px; }
+  div { max-width: 800px; margin: 0 auto; padding: 70px 0 160px; }
+  h1 { font-weight: 700; }
+  p { margin-top: 10px; }
+  a { text-decoration: underline; }
 </style>

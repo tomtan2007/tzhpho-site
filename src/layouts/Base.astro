@@ -1,5 +1,4 @@
 ---
-import '@fontsource-variable/geist';
 import { getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { photosIn } from '../data/photos';
@@ -12,23 +11,21 @@ interface Props {
 }
 const {
   title,
-  description = 'Photographs by Tom Tan (@tzhpho), filed by season.',
+  description = 'Photography by Tom Tan (@tzhpho).',
   image,
 } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const nav = [
-  { href: '/campaigns', label: 'Campaigns' },
-  { href: '/timeline', label: 'Timeline' },
-  { href: '/film', label: 'Film' },
-  { href: '/about', label: 'About' },
-  { href: '/book', label: 'Book' },
+  { href: '/', label: 'HOME' },
+  { href: '/campaigns', label: 'CAMPAIGNS' },
+  { href: '/about', label: 'ABOUT' },
 ];
 const isActive = (href: string) => path === href;
 
 const ogSrc = image ?? photosIn('home')[0];
 const og = ogSrc ? await getImage({ src: ogSrc, width: 1200, format: 'jpg', quality: 80 }) : undefined;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
-const pageTitle = title ? `${title} · TZHPHO` : 'TZHPHO';
+const pageTitle = title ? `${title} | TZHPHO` : 'TZHPHO';
 ---
 
 <!doctype html>
@@ -59,23 +56,23 @@ const pageTitle = title ? `${title} · TZHPHO` : 'TZHPHO';
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <header class="site">
-      <a href="/" class="logo" aria-label="TZHPHO, home">TZHPHO</a>
-      <nav aria-label="Main">
+    <header class="site" data-header>
+      <nav aria-label="Main" id="menu">
         {nav.map((n) => (
           <a href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}>{n.label}</a>
         ))}
       </nav>
+      <a href="/" class="logo" aria-label="TZHPHO, home">TZHPHO</a>
+      <button class="menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu" data-menu>
+        <span></span><span></span><span></span>
+      </button>
     </header>
 
     <main id="main">
       <slot />
     </main>
 
-    <footer class="site">
-      <p>© {new Date().getFullYear()} Tom Tan (谭兴之), Ann Arbor, Michigan</p>
-      <a href="https://instagram.com/tzhpho">Instagram</a>
-    </footer>
+    <footer class="site">谭兴之 @TZHPHO {new Date().getFullYear()}</footer>
 
     <script>
       // Photos fade in once decoded. Without JS they are simply visible; with
@@ -88,84 +85,53 @@ const pageTitle = title ? `${title} · TZHPHO` : 'TZHPHO';
           img.addEventListener('error', () => reveal(img), { once: true });
         }
       });
+
+      // Phones: the three lines open the menu over the page.
+      const header = document.querySelector<HTMLElement>('[data-header]');
+      const btn = document.querySelector<HTMLButtonElement>('[data-menu]');
+      if (header && btn) {
+        const set = (open: boolean) => {
+          header.classList.toggle('open', open);
+          btn.setAttribute('aria-expanded', String(open));
+          btn.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
+          document.documentElement.classList.toggle('menu-open', open);
+        };
+        btn.addEventListener('click', () => set(!header.classList.contains('open')));
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+        matchMedia('(min-width: 735px)').addEventListener('change', () => set(false));
+      }
     </script>
   </body>
 </html>
 
 <style is:global>
+  /* Sizes, colours and spacing measured from the original Adobe Portfolio site. */
   :root {
     --bg: #ffffff;
-    --surface: #f5f5f5; /* photo placeholders, hovered menu rows */
-    --ink: #111111;
-    --secondary: #555555;
-    --muted: #6b6b6b;
-    --hairline: rgb(17 17 17 / 0.12);
-    --error: #b3261e;
-
-    /* The only colour outside the photos. Each pastel means a season. */
-    --winter: #d5e6f7;
-    --summer: #fbecae;
-    --fall: #fad6c6;
-
-    --sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+    --surface: #f5f5f5;
+    --ink: #191919;
+    --secondary: #666666;
+    --muted: #999999;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
-    --edge: 32px;
-    --gap: 16px;
-    --wide: 1280px;
+    --edge: 20px;
 
-    font-family: var(--sans);
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
     font-size: 16px;
-    line-height: 1.5;
+    line-height: 20px;
     color: var(--ink);
     background: var(--bg);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-variant-numeric: tabular-nums;
-    caret-color: var(--ink);
-    accent-color: var(--ink);
-    scrollbar-color: rgb(17 17 17 / 0.28) transparent;
   }
-  [data-season='W'] { --season: var(--winter); }
-  [data-season='S'] { --season: var(--summer); }
-  [data-season='F'] { --season: var(--fall); }
-
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100svh; display: flex; flex-direction: column; }
-  main { flex: 1; }
-  a { color: inherit; text-decoration: none; text-underline-offset: 4px; }
+  body { margin: 0; }
+  a { color: inherit; text-decoration: none; }
   img { display: block; max-width: 100%; height: auto; }
-  h1, h2, h3 { margin: 0; font-weight: 500; text-wrap: balance; }
-  p { margin: 0; text-wrap: pretty; }
-
-  ::selection { background: var(--summer); color: var(--ink); }
+  h1, h2, p { margin: 0; font-size: inherit; }
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 
   .skip { position: absolute; left: 12px; top: -100px; z-index: 100; background: var(--bg); padding: 8px 16px; }
   .skip:focus { top: 8px; }
-
-  /* Shared layout and type */
-  .wrap { width: 100%; max-width: calc(var(--wide) + 2 * var(--edge)); margin: 0 auto; padding: 0 var(--edge); }
-  .page-head { padding: 48px 0 64px; }
-  .headline { font-size: 40px; line-height: 1.1; letter-spacing: -0.025em; }
-  .title { font-size: 24px; line-height: 1.25; letter-spacing: -0.015em; }
-  .lede { margin-top: 12px; max-width: 36em; font-size: 18px; color: var(--secondary); }
-
-  .btn {
-    display: inline-block;
-    font: inherit;
-    font-weight: 500;
-    line-height: 24px;
-    padding: 12px 20px;
-    border: 0;
-    border-radius: 4px;
-    background: var(--ink);
-    color: var(--bg);
-    cursor: pointer;
-    transition: background-color 160ms var(--ease);
-  }
-  .btn:hover { background: #3a3a3a; }
-  .link { text-decoration: underline; text-decoration-color: rgb(17 17 17 / 0.3); text-decoration-thickness: 1px; transition: text-decoration-color 160ms var(--ease); }
-  .link:hover { text-decoration-color: currentColor; }
 
   /* Photo reveal */
   .js img.fade { opacity: 0; transition: opacity 500ms var(--ease); }
@@ -174,32 +140,32 @@ const pageTitle = title ? `${title} · TZHPHO` : 'TZHPHO';
     .js img.fade { opacity: 1; transition: none; }
   }
 
-  header.site, footer.site {
-    width: 100%;
-    max-width: calc(var(--wide) + 2 * var(--edge));
-    margin: 0 auto;
-    padding: 20px var(--edge);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 24px;
-  }
-  .logo { font-weight: 500; letter-spacing: 0.06em; padding: 8px 0; }
-  header.site nav { display: flex; gap: 28px; font-size: 14px; }
-  header.site nav a { padding: 8px 0; color: var(--secondary); transition: color 160ms var(--ease); }
+  header.site, main, footer.site { width: 100%; max-width: calc(1152px + 2 * var(--edge)); margin: 0 auto; padding: 0 var(--edge); }
+  header.site { position: relative; height: 112px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  header.site nav { display: flex; gap: 54px; font-size: 15px; line-height: 30px; color: var(--muted); }
   header.site nav a:hover { color: var(--ink); }
-  header.site nav a[aria-current='page'] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; }
+  header.site nav a[aria-current='page'] { color: var(--ink); font-weight: 500; }
+  .logo { grid-column: 2; font-size: 34px; line-height: 42px; font-weight: 700; }
+  .menu { display: none; }
+  footer.site { padding-top: 58px; padding-bottom: 40px; line-height: 30px; color: var(--muted); text-align: right; }
 
-  footer.site { margin-top: 128px; padding-bottom: 32px; font-size: 14px; color: var(--secondary); }
-  footer.site a:hover { color: var(--ink); text-decoration: underline; }
-
+  @media (max-width: 1000px) { header.site nav { gap: 28px; } }
   @media (max-width: 734px) {
-    :root { --edge: 20px; --gap: 12px; }
-    .page-head { padding: 32px 0 40px; }
-    .headline { font-size: 32px; }
-    header.site { flex-direction: column; align-items: stretch; gap: 0; padding: 12px var(--edge); }
-    header.site nav { justify-content: space-between; gap: 8px; }
-    header.site nav a { padding: 12px 0; }
-    footer.site { margin-top: 80px; flex-wrap: wrap; }
+    :root { font-size: 14px; line-height: 17px; }
+    header.site { height: 70px; }
+    .logo { font-size: 23px; line-height: 29px; z-index: 2; }
+    .menu {
+      display: grid; align-content: center; justify-self: end; gap: 4px; z-index: 2;
+      width: 44px; height: 44px; padding: 0 10px; margin-right: -10px; background: none; border: 0; color: var(--ink); cursor: pointer;
+    }
+    .menu span { display: block; height: 2px; background: currentColor; }
+    .open .menu { gap: 0; }
+    .open .menu span:first-child { transform: translateY(2px) rotate(45deg); }
+    .open .menu span:nth-child(2) { display: none; }
+    .open .menu span:last-child { transform: rotate(-45deg); }
+    header.site nav { display: none; }
+    header.site.open nav { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 24px; font-size: 20px; background: var(--bg); }
+    .menu-open { overflow: hidden; }
+    footer.site { padding-top: 30px; line-height: 20px; }
   }
 </style>

@@ -1,76 +1,29 @@
 ---
-import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import PhotoGrid from '../components/PhotoGrid.astro';
-import Season from '../components/Season.astro';
 import Viewer from '../components/Viewer.astro';
-import { galleries, splitTitle, type Gallery } from '../data/galleries';
+import { galleries, type Gallery } from '../data/galleries';
 import { photosIn } from '../data/photos';
 
 export function getStaticPaths() {
-  return galleries.map((g, i) => ({
-    params: { slug: g.slug },
-    props: { g, prev: galleries[i - 1], next: galleries[i + 1] },
-  }));
+  return galleries.map((g) => ({ params: { slug: g.slug }, props: { g } }));
 }
 
-const { g, prev, next } = Astro.props as { g: Gallery; prev?: Gallery; next?: Gallery };
+const { g } = Astro.props as { g: Gallery };
 const photos = photosIn(g.slug);
-const { season, name } = splitTitle(g.title);
-const neighbours = [
-  prev && { dir: 'Previous', g: prev, ...splitTitle(prev.title), photo: photosIn(prev.slug)[0] },
-  next && { dir: 'Next', g: next, ...splitTitle(next.title), photo: photosIn(next.slug)[0] },
-];
 ---
 
-<Base title={name} image={photos[0]} description={g.caption.split('\n\n')[0]}>
-  <div class="wrap">
-    <PhotoGrid photos={photos} folder={g.slug} alt={name}>
-      <h1>{name}</h1>
-      <p class="meta"><Season code={season} /> {photos.length} {photos.length === 1 ? 'photo' : 'photos'}{g.selected && ', selected work'}</p>
-      {g.subtitle && <p class="sub">{g.subtitle}</p>}
-      <div class="caption">
-        {g.caption.split('\n\n').map((para) => <p>{para}</p>)}
-      </div>
-    </PhotoGrid>
-
-    <nav class="pager" aria-label="More campaigns">
-      {neighbours.map((n) => n ? (
-        <a href={`/${n.g.slug}`}>
-          {n.photo && <Image src={n.photo} alt="" class="fade" widths={[160, 240]} quality={78} sizes="80px" loading="lazy" />}
-          <span>
-            <span class="dir">{n.dir}</span>
-            <span class="name">{n.name}</span>
-            <Season code={n.season} />
-          </span>
-        </a>
-      ) : (
-        <a href="/campaigns"><span><span class="name">All campaigns</span></span></a>
-      ))}
-    </nav>
-  </div>
-
+<Base title={g.title} image={photos[0]} description={g.caption.split('\n\n')[0]}>
+  <PhotoGrid photos={photos} folder={g.slug} alt={g.title} lead={g.lead} text={g.text} rows={g.rows}>
+    <h1>{g.title}</h1>
+    {g.subtitle && <p class="sub">{g.subtitle}</p>}
+    {g.caption.split('\n\n').map((para) => <p>{para}</p>)}
+  </PhotoGrid>
   <Viewer dark={g.dark} />
 </Base>
 
 <style>
-  h1 { font-size: 32px; line-height: 1.15; letter-spacing: -0.02em; }
-  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; font-size: 14px; color: var(--secondary); }
-  .sub { margin-top: 8px; font-size: 14px; color: var(--secondary); }
-  .caption { margin-top: 24px; display: grid; gap: 12px; color: var(--secondary); max-width: 44ch; }
-
-  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 24px var(--gap); margin-top: 96px; padding-top: 24px; border-top: 1px solid var(--hairline); }
-  .pager a { display: flex; align-items: center; gap: 16px; }
-  .pager a:last-child { flex-direction: row-reverse; text-align: right; }
-  .pager img { width: 80px; height: 100px; object-fit: cover; background: var(--surface); }
-  .dir, .name { display: block; }
-  .dir { font-size: 14px; color: var(--secondary); }
-  .name { font-weight: 500; margin-bottom: 8px; }
-  .pager a:hover .name { text-decoration: underline; text-decoration-thickness: 1px; }
-
-  @media (max-width: 734px) {
-    h1 { font-size: 28px; }
-    .pager { grid-template-columns: 1fr; margin-top: 64px; }
-    .pager a:last-child { flex-direction: row; text-align: left; }
-  }
+  h1 { font-weight: 400; }
+  p { margin-top: 40px; }
+  .sub { margin-top: 10px; }
 </style>
