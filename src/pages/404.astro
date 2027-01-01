@@ -1,18 +1,14 @@
 ---
-import Base from '../layouts/Base.astro';
+import Front from '../layouts/Front.astro';
 ---
 
-<Base title="Not found">
-  <div class="wrap"><div class="page-head">
-    <h1 class="headline">This page has passed</h1>
-    <p class="lede">Whatever was here is gone, or never was. Try one of these instead.</p>
-    <div class="ctas">
-      <a class="btn" href="/">Go home</a>
-      <a class="link" href="/campaigns">Browse campaigns</a>
-    </div>
-  </div></div>
-</Base>
+<Front title="Not found" noindex>
+  <main id="main">
+    <h1 class="display">There's nothing at this address.</h1>
+    <p><a href="/">Go to the home page</a></p>
+  </main>
+</Front>
 
 <style>
-  .ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-top: 28px; }
+  main { min-height: 100svh; display: grid; align-content: center; gap: 16px; padding: var(--edge); }
 </style>

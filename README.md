@@ -1,6 +1,32 @@
 # tzhpho.com
 
-Photo portfolio, built with [Astro](https://astro.build). Replaces the Adobe Portfolio site.
+Two sites in one, built with [Astro](https://astro.build):
+
+- `/` is Tom Tan's engineering portfolio (`src/pages/index.astro`).
+- `/tzhpho` is the photo portfolio, hidden behind the full stop that ends the home page.
+
+## The secret button
+
+Pressing the last dot on the home page saves `tzhpho = open` in the browser and opens
+`/tzhpho`. Until then every photo page (`/campaigns`, `/law-quad`, ...) returns to `/`.
+It is remembered per device. The check runs in the browser (`src/layouts/Base.astro`), so
+it hides the photos but does not protect them: this repo and the image files are public.
+To lock a browser again, run `localStorage.removeItem('tzhpho')` in its console.
+
+## Edit the engineering portfolio
+
+Everything written about a project is in `src/data/work.ts`: its line in the index, its
+section on the home page and its own page at `/work/<slug>`. To add one, add an entry
+there and a drawing with the same name in `src/scripts/figures.ts`.
+
+- The research section is `src/data/experience.ts`. It leaves out unpublished lab results.
+- The drawings are one set of 702 points with colored facets between them. A figure's `draw` says where each
+  point belongs, which facets to fill and their colors (the palette is at the top of `figures.ts`);
+  `src/scripts/stage.ts` springs them there and handles dragging, clicks and the button.
+- A section's `mode` asks for an alternate drawing on the project page.
+- `src/components/Compare.astro` is the film comparison; screenshots are in `src/work/`.
+- `public/share.png` is the picture shown when a link is shared (1200 by 630).
+- Visitors who prefer reduced motion get still drawings that change on click.
 
 ## Run it locally
 
@@ -15,9 +41,9 @@ Export from Lightroom (JPEG, sRGB, ~2560px long edge, quality ~85) into
 `01.jpg`, `02.jpg`, ... The first photo sits beside the caption; after it, landscape
 shots span the full width and portrait shots pair up two across. Astro makes the resized web versions automatically.
 
-- Home page hero: the first image in `src/photos/home/`.
+- Photo home (`/tzhpho`) hero: the first image in `src/photos/home/`.
 - Covers everywhere use each gallery's first photo. Galleries marked `selected`
-  lead the home page and carry a "Selected" note on the campaigns index.
+  lead the photo home and carry a "Selected" note on the campaigns index.
 - The page is black on white; the only colours are three season pastels (winter,
   summer, fall), set as `--winter`, `--summer`, `--fall` in `src/layouts/Base.astro`.
 - `src/photos/campaigns/` is no longer shown anywhere since the 2026-12 redesign.

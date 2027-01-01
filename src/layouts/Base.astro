@@ -35,6 +35,21 @@ const pageTitle = title ? `${title} · TZHPHO` : 'TZHPHO';
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    {/* TZHPHO is the hidden half of the site. Until the button at the bottom of the
+        home page has been pressed on this device, every photo page returns home.
+        This is a secret door, not a lock: the files themselves are still public. */}
+    <script is:inline>
+      try {
+        if (localStorage.getItem('tzhpho') !== 'open') {
+          document.documentElement.style.display = 'none';
+          location.replace('/');
+        } else if (sessionStorage.getItem('iris')) {
+          document.documentElement.classList.add('iris-in');
+        }
+      } catch (e) { /* storage blocked: let them in */ }
+    </script>
+    <noscript><meta http-equiv="refresh" content="0;url=/" /></noscript>
+    <meta name="robots" content="noindex" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
@@ -60,7 +75,7 @@ const pageTitle = title ? `${title} · TZHPHO` : 'TZHPHO';
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="site">
-      <a href="/" class="logo" aria-label="TZHPHO, home">TZHPHO</a>
+      <a href="/tzhpho" class="logo" aria-label="TZHPHO, home">TZHPHO</a>
       <nav aria-label="Main">
         {nav.map((n) => (
           <a href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}>{n.label}</a>
@@ -74,10 +89,19 @@ const pageTitle = title ? `${title} · TZHPHO` : 'TZHPHO';
 
     <footer class="site">
       <p>© {new Date().getFullYear()} Tom Tan (谭兴之), Ann Arbor, Michigan</p>
-      <a href="https://instagram.com/tzhpho">Instagram</a>
+      <div>
+        <a href="https://instagram.com/tzhpho">Instagram</a>
+        <a href="/">Engineering</a>
+      </div>
     </footer>
 
     <script>
+      import { openIris } from '../scripts/iris';
+      if (document.documentElement.classList.contains('iris-in')) {
+        sessionStorage.removeItem('iris');
+        openIris(() => document.documentElement.classList.remove('iris-in'));
+      }
+
       // Photos fade in once decoded. Without JS they are simply visible; with
       // reduced motion the fade is skipped in CSS.
       const reveal = (img: HTMLImageElement) => img.classList.add('in');
@@ -174,6 +198,11 @@ const pageTitle = title ? `${title} · TZHPHO` : 'TZHPHO';
     .js img.fade { opacity: 1; transition: none; }
   }
 
+  /* Arriving through the secret button: hold black until the iris opens. The
+     animation clears it anyway if the script never runs. */
+  html.iris-in::before { content: ''; position: fixed; inset: 0; z-index: 999; background: #000; pointer-events: none; animation: iris-clear 0s 2.5s forwards; }
+  @keyframes iris-clear { to { visibility: hidden; } }
+
   header.site, footer.site {
     width: 100%;
     max-width: calc(var(--wide) + 2 * var(--edge));
@@ -191,6 +220,7 @@ const pageTitle = title ? `${title} · TZHPHO` : 'TZHPHO';
   header.site nav a[aria-current='page'] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; }
 
   footer.site { margin-top: 128px; padding-bottom: 32px; font-size: 14px; color: var(--secondary); }
+  footer.site div { display: flex; gap: 24px; }
   footer.site a:hover { color: var(--ink); text-decoration: underline; }
 
   @media (max-width: 734px) {
