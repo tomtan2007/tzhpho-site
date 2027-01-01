@@ -16,7 +16,7 @@ const {
 } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const nav = [
-  { href: '/', label: 'HOME' },
+  { href: '/tzhpho', label: 'HOME' },
   { href: '/campaigns', label: 'CAMPAIGNS' },
   { href: '/about', label: 'ABOUT' },
 ];
@@ -32,6 +32,21 @@ const pageTitle = title ? `${title} | TZHPHO` : 'TZHPHO';
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    {/* TZHPHO is the hidden half of the site. Until the button at the bottom of the
+        home page has been pressed on this device, every photo page returns home.
+        This is a secret door, not a lock: the files themselves are still public. */}
+    <script is:inline>
+      try {
+        if (localStorage.getItem('tzhpho') !== 'open') {
+          document.documentElement.style.display = 'none';
+          location.replace('/');
+        } else if (sessionStorage.getItem('iris')) {
+          document.documentElement.classList.add('iris-in');
+        }
+      } catch (e) { /* storage blocked: let them in */ }
+    </script>
+    <noscript><meta http-equiv="refresh" content="0;url=/" /></noscript>
+    <meta name="robots" content="noindex" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
@@ -62,7 +77,7 @@ const pageTitle = title ? `${title} | TZHPHO` : 'TZHPHO';
           <a href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}>{n.label}</a>
         ))}
       </nav>
-      <a href="/" class="logo" aria-label="TZHPHO, home">TZHPHO</a>
+      <a href="/tzhpho" class="logo" aria-label="TZHPHO, home">TZHPHO</a>
       <button class="menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu" data-menu>
         <span></span><span></span><span></span>
       </button>
@@ -72,9 +87,15 @@ const pageTitle = title ? `${title} | TZHPHO` : 'TZHPHO';
       <slot />
     </main>
 
-    <footer class="site">谭兴之 @TZHPHO {new Date().getFullYear()}</footer>
+    <footer class="site"><a href="/">engineering</a> 谭兴之 @TZHPHO {new Date().getFullYear()}</footer>
 
     <script>
+      import { openIris } from '../scripts/iris';
+      if (document.documentElement.classList.contains('iris-in')) {
+        sessionStorage.removeItem('iris');
+        openIris(() => document.documentElement.classList.remove('iris-in'));
+      }
+
       // Photos fade in once decoded. Without JS they are simply visible; with
       // reduced motion the fade is skipped in CSS.
       const reveal = (img: HTMLImageElement) => img.classList.add('in');
@@ -140,6 +161,11 @@ const pageTitle = title ? `${title} | TZHPHO` : 'TZHPHO';
     .js img.fade { opacity: 1; transition: none; }
   }
 
+  /* Arriving through the secret button: hold black until the iris opens. The
+     animation clears it anyway if the script never runs. */
+  html.iris-in::before { content: ''; position: fixed; inset: 0; z-index: 999; background: #000; pointer-events: none; animation: iris-clear 0s 2.5s forwards; }
+  @keyframes iris-clear { to { visibility: hidden; } }
+
   header.site, main, footer.site { width: 100%; max-width: calc(1152px + 2 * var(--edge)); margin: 0 auto; padding: 0 var(--edge); }
   header.site { position: relative; height: 112px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
   header.site nav { display: flex; gap: 54px; font-size: 15px; line-height: 30px; color: var(--muted); }
@@ -148,6 +174,9 @@ const pageTitle = title ? `${title} | TZHPHO` : 'TZHPHO';
   .logo { grid-column: 2; font-size: 34px; line-height: 42px; font-weight: 700; }
   .menu { display: none; }
   footer.site { padding-top: 58px; padding-bottom: 40px; line-height: 30px; color: var(--muted); text-align: right; }
+
+  footer.site a { margin-right: 20px; }
+  footer.site a:hover { color: var(--ink); }
 
   @media (max-width: 1000px) { header.site nav { gap: 28px; } }
   @media (max-width: 734px) {

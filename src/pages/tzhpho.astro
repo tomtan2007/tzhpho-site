@@ -1,0 +1,26 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { photosIn } from '../data/photos';
+
+// Home: the first image in src/photos/home/.
+const hero = photosIn('home')[0];
+const caption = 'S25 // somewhere in arizona';
+---
+
+<Base>
+  <h1 class="sr">TZHPHO, photography by Tom Tan</h1>
+  {hero && (
+    <figure>
+      <Image src={hero} alt="A desert lake between canyon walls in Arizona" class="fade" widths={[800, 1200, 1800, 2400]} quality={80} sizes="(max-width: 1192px) 100vw, 1152px" loading="eager" fetchpriority="high" />
+      <figcaption>{caption}</figcaption>
+    </figure>
+  )}
+</Base>
+
+<style>
+  figure { margin: 0; }
+  figure img { width: 100%; }
+  figcaption { padding: 20px 0; text-align: center; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>

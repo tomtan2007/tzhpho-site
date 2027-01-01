@@ -1,0 +1,69 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+// Drag across a photo to compare Lightroom's default colour with a film profile.
+// Renders come from the film-emulation project (round 3, grain not included).
+const files = import.meta.glob<{ default: ImageMetadata }>('/src/film/*.jpg', { eager: true });
+const img = (name: string) => files[`/src/film/${name}.jpg`].default;
+const films = [['portra400', 'Portra 400'], ['gold200', 'Gold 200'], ['superia400', 'Superia 400']];
+const scenes = [['canyon', 'Canyon'], ['tudor', 'Tudor house'], ['cliffs', 'Cliffs'], ['night', 'Night']];
+const sizes = '(max-width: 1536px) 100vw, 1440px';
+---
+
+<film-compare>
+  <div class="frame">
+    {scenes.map(([s, name], i) => ['standard', ...films.map(([f]) => f)].map((f, k) => (
+      <Image src={img(`${s}-${f}`)} alt={k ? '' : `${name}, for comparing film profiles`} data-scene={s} data-film={f} hidden={i > 0 || k > 1} widths={[800, 1280, 2000]} sizes={sizes} loading="lazy" />
+    )))}
+    <span class="line" aria-hidden="true"></span>
+    <input type="range" min="0" max="100" value="50" aria-label="Compare Adobe Standard with the film profile" />
+  </div>
+  <div class="row">
+    <p class="quiet">Adobe Standard on the left, <span data-name>Portra 400</span> on the right</p>
+    <div class="picks" role="group" aria-label="Film">
+      {films.map(([f, name], i) => <button type="button" data-pick="film" value={f} aria-pressed={i === 0 ? 'true' : 'false'}>{name}</button>)}
+    </div>
+    <div class="picks" role="group" aria-label="Photo">
+      {scenes.map(([s, name], i) => <button type="button" data-pick="scene" value={s} aria-pressed={i === 0 ? 'true' : 'false'}>{name}</button>)}
+    </div>
+  </div>
+</film-compare>
+
+<script>
+  class FilmCompare extends HTMLElement {
+    connectedCallback() {
+      const pick = { film: 'portra400', scene: 'canyon' };
+      const range = this.querySelector('input')!;
+      const slide = () => this.style.setProperty('--at', `${range.value}%`);
+      range.addEventListener('input', slide);
+      slide();
+      this.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => b.addEventListener('click', () => {
+        const kind = b.dataset.pick as 'film' | 'scene';
+        pick[kind] = b.value;
+        this.querySelectorAll(`[data-pick="${kind}"]`).forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        if (kind === 'film') this.querySelector('[data-name]')!.textContent = b.textContent;
+        this.querySelectorAll('img').forEach((i) => { i.hidden = i.dataset.scene !== pick.scene || (i.dataset.film !== 'standard' && i.dataset.film !== pick.film); });
+      }));
+    }
+  }
+  if (!customElements.get('film-compare')) customElements.define('film-compare', FilmCompare);
+</script>
+
+<style>
+  film-compare { display: block; --at: 50%; }
+  .frame { position: relative; aspect-ratio: 3 / 2; max-height: 84svh; width: 100%; overflow: hidden; background: #f4f4f4; }
+  .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .frame img[hidden] { display: none; }
+  .frame img:not([data-film='standard']) { clip-path: inset(0 0 0 var(--at)); }
+  .line { position: absolute; top: 0; bottom: 0; left: var(--at); width: 2px; margin-left: -1px; background: #fff; pointer-events: none; }
+  .line::after { content: ''; position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: #fff; }
+  input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+  .frame:has(input:focus-visible) { outline: 2px solid #000; outline-offset: 4px; }
+  .row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 40px; margin-top: 16px; font-size: 15px; }
+  .row p { flex: 1; min-width: 18em; }
+  .picks { display: flex; flex-wrap: wrap; gap: 0 20px; }
+  .picks button { padding: 8px 0; border: 0; background: none; color: var(--secondary); cursor: pointer; text-underline-offset: 0.3em; }
+  .picks button:hover { color: var(--ink); }
+  .picks button[aria-pressed='true'] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; }
+</style>
