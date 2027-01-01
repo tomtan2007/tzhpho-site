@@ -42,17 +42,20 @@ Export from Lightroom (JPEG, sRGB, ~2560px long edge, quality ~85) into
 shots span the full width and portrait shots pair up two across. Astro makes the resized web versions automatically.
 
 - Photo home (`/tzhpho`) hero: the first image in `src/photos/home/`.
-- Covers everywhere use each gallery's first photo. Galleries marked `selected`
-  lead the photo home and carry a "Selected" note on the campaigns index.
-- The page is black on white; the only colours are three season pastels (winter,
-  summer, fall), set as `--winter`, `--summer`, `--fall` in `src/layouts/Base.astro`.
-- `src/photos/campaigns/` is no longer shown anywhere since the 2026-12 redesign.
+- Campaigns page side image: the first image in `src/photos/campaigns/`. Galleries
+  marked `selected` get a ^ in the list.
+- The design copies the original Adobe Portfolio site (tomtan.myportfolio.com). `lead`,
+  `text` and `rows` in `src/data/galleries.ts` hold each gallery's own layout.
 
 ## Backups
 
 The site as it was before the 2026-12 redesign is kept as the git tag
 `backup/pre-redesign-2026-12-02` (and branch `backup/pre-redesign`). To bring it
 back: `git checkout backup/pre-redesign-2026-12-02`.
+
+The December 2026 designs, with the Timeline, Film and Book pages, are commit `33c6f73`
+(minimal, season pastels) and `cf1b48e` (store style). Those three pages are parked in
+`src/pages/` with a leading underscore, which keeps Astro from publishing them.
 
 ## Add or edit a gallery
 
@@ -67,10 +70,12 @@ then point tzhpho.com's DNS at it.
 
 ## Switches and extras
 
+- Parked pages (`_book`, `_film`, `_timeline`): the notes about them below apply only if
+  they are published again.
 - `src/data/site.ts`: `goatcounter` (analytics code) and `formEndpoint` (the `/book`
   page). With `formEndpoint` empty, the booking page's button opens the visitor's own
   email app with the request written; set it and requests are emailed to you directly.
-  The dropdown choices on `/book` are lists at the top of `src/pages/book.astro`.
+  The dropdown choices on `/book` are lists at the top of `src/pages/_book.astro`.
 - `dark: true` on a gallery in `src/data/galleries.ts` gives its photo viewer a near-black
   backdrop (used for night shoots).
 - Camera settings (shutter, aperture, focal length, ISO) show in the viewer automatically

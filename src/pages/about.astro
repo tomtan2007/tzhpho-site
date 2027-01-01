@@ -2,57 +2,29 @@
 import Base from '../layouts/Base.astro';
 ---
 
-<Base title="About">
-  <article class="wrap">
-    <header class="page-head">
-      <h1 class="headline">Hi, I'm Tom</h1>
-      <p class="lede">
-        I'm an undergrad studying biomedical engineering at the University of Michigan. I document
-        all types of things I see, having a strong passion for never-ending pursuits.
-      </p>
-    </header>
-
-    <section aria-labelledby="gear-h">
-      <h2 id="gear-h" class="title">Gear</h2>
-      <dl>
-        <div><dt>Camera</dt><dd>Sony a7C</dd></div>
-        <div><dt>Lens</dt><dd>28–60mm f/4–5.6</dd></div>
-        <div><dt>Editing</dt><dd>Lightroom, Photoshop</dd></div>
-        <div><dt>Video and 3D</dt><dd>Premiere Pro, After Effects, Fusion 360</dd></div>
-      </dl>
-    </section>
-
-    <section aria-labelledby="contact-h">
-      <h2 id="contact-h" class="title">Contact</h2>
-      <dl>
-        <div><dt>Email</dt><dd>tomtan [at] umich [dot] edu</dd></div>
-        <div><dt>Instagram</dt><dd><a class="link" href="https://instagram.com/tzhpho">@tzhpho</a></dd></div>
-      </dl>
-    </section>
-
-    <section id="book" aria-labelledby="book-h">
-      <h2 id="book-h" class="title">Book a shoot</h2>
-      <div>
-        <p>
-          I photograph club events, games and campus happenings around Ann Arbor. Tell me what you
-          have in mind and I'll get back to you by email.
-        </p>
-        <a class="btn" href="/book">Request a shoot</a>
-      </div>
-    </section>
+<Base title="ABOUT">
+  <article>
+    <h1>ABOUT ME</h1>
+    <p>
+      Hi I'm Tom, an undergrad studying biomedical engineering at the University of Michigan. I
+      document all types of things I see, having a strong passion for never-ending pursuits.
+    </p>
+    <p class="gap">gear - sony a7c; 28-60 f/4-5.6</p>
+    <p>applications - lightroom, photoshop, premiere pro, after effects, fusion 360</p>
+    <p class="gap">email: tomtan [at] umich [dot] edu</p>
+    <p>ig: <a href="https://instagram.com/tzhpho">@tzhpho</a></p>
   </article>
 </Base>
 
 <style>
-  section { display: grid; grid-template-columns: 1fr 2fr; gap: 16px var(--gap); padding: 32px 0; border-top: 1px solid var(--hairline); }
-  dl { margin: 0; display: grid; gap: 12px; }
-  dl div { display: grid; grid-template-columns: 10em 1fr; gap: 16px; }
-  dt { color: var(--secondary); }
-  dd { margin: 0; }
-  p { max-width: 60ch; }
-  .btn { margin-top: 20px; }
+  article { max-width: 800px; margin: 0 auto; padding: 70px 0 30px; }
+  h1 { font-weight: 700; }
+  p { margin-top: 10px; }
+  .gap { margin-top: 60px; }
+  h1 + p + .gap { margin-top: 70px; }
+  a { text-decoration: underline; }
   @media (max-width: 734px) {
-    section { grid-template-columns: 1fr; }
-    dl div { grid-template-columns: 8em 1fr; }
+    article { padding: 32px 8px 20px; }
+    .gap, h1 + p + .gap { margin-top: 32px; }
   }
 </style>

@@ -1,91 +1,26 @@
 ---
 import { Image } from 'astro:assets';
-import type { ImageMetadata } from 'astro';
 import Base from '../layouts/Base.astro';
-import Covers from '../components/Covers.astro';
-import Season from '../components/Season.astro';
 import { photosIn } from '../data/photos';
-import { galleries } from '../data/galleries';
 
-// Home: one photo that fills the first screen, then the selected galleries,
-// every other gallery, and the film lab.
+// Home: the first image in src/photos/home/.
 const hero = photosIn('home')[0];
-const film = import.meta.glob<{ default: ImageMetadata }>('/src/film/canyon-portra400.jpg', { eager: true });
-const filmImg = Object.values(film)[0]?.default;
+const caption = 'S25 // somewhere in arizona';
 ---
 
 <Base>
-  <div class="wrap">
-    <section class="hero">
-      {hero && (
-        <Image src={hero} alt="A desert lake between canyon walls in Arizona" class="fade" widths={[800, 1200, 1800, 2560]} quality={80} sizes="(max-width: 1344px) 100vw, 1280px" loading="eager" fetchpriority="high" />
-      )}
-      <div class="hero-text">
-        <div>
-          <h1 class="headline">Photographs, filed by season</h1>
-          <p class="lede">Tom Tan, in Ann Arbor and further out.</p>
-        </div>
-        {hero && <p class="caption">Somewhere in Arizona <Season code="S25" /></p>}
-      </div>
-    </section>
-
-    <section aria-labelledby="sel-h">
-      <div class="head">
-        <h2 id="sel-h" class="title">Selected work</h2>
-        <a class="link" href="/campaigns">All campaigns</a>
-      </div>
-      <Covers galleries={galleries.filter((g) => g.selected)} lead />
-    </section>
-
-    <section aria-labelledby="all-h">
-      <div class="head">
-        <h2 id="all-h" class="title">More campaigns</h2>
-        <a class="link" href="/timeline">Every photo, by season</a>
-      </div>
-      <Covers galleries={galleries.filter((g) => !g.selected)} />
-    </section>
-
-    {filmImg && (
-      <section class="film" aria-labelledby="film-h">
-        <div class="film-text">
-          <h2 id="film-h" class="title">Film, modelled</h2>
-          <p>
-            Portra 400, Gold 200 and Superia 400, built from Kodak and Fujifilm datasheets
-            rather than tuned by eye. Drag across a photo to compare.
-          </p>
-          <a class="link" href="/film">Try the comparison</a>
-        </div>
-        <a class="film-photo" href="/film" aria-label="Open the film comparison">
-          <Image src={filmImg} alt="" class="fade" widths={[640, 1000, 1400]} quality={80} sizes="(max-width: 734px) 100vw, 850px" loading="lazy" />
-        </a>
-      </section>
-    )}
-  </div>
+  <h1 class="sr">TZHPHO, photography by Tom Tan</h1>
+  {hero && (
+    <figure>
+      <Image src={hero} alt="A desert lake between canyon walls in Arizona" class="fade" widths={[800, 1200, 1800, 2400]} quality={80} sizes="(max-width: 1192px) 100vw, 1152px" loading="eager" fetchpriority="high" />
+      <figcaption>{caption}</figcaption>
+    </figure>
+  )}
 </Base>
 
 <style>
-  section + section { margin-top: 112px; }
-
-  /* The photo gives up height so the headline always shares its screen */
-  .hero > img { width: 100%; height: calc(100svh - 232px); min-height: 360px; max-height: 853px; object-fit: cover; background: var(--surface); }
-  .hero-text { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px 32px; padding-top: 20px; }
-  .hero-text .lede { margin-top: 8px; }
-  .caption { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--secondary); white-space: nowrap; }
-
-  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 24px; }
-
-  .film { display: grid; grid-template-columns: 1fr 2fr; gap: var(--gap); align-items: end; }
-  .film-text { padding-right: 32px; }
-  .film-text p { margin: 12px 0 16px; color: var(--secondary); }
-  .film-photo img { width: 100%; }
-
-  @media (max-width: 734px) {
-    section + section { margin-top: 72px; }
-    .hero > img { height: auto; min-height: 0; aspect-ratio: 4 / 5; max-height: calc(100svh - 280px); }
-    .hero-text { flex-direction: column-reverse; padding-top: 12px; }
-    .head { flex-wrap: wrap; }
-    .film { grid-template-columns: 1fr; gap: 24px; }
-    .film-photo { order: -1; }
-    .film-text { padding-right: 0; }
-  }
+  figure { margin: 0; }
+  figure img { width: 100%; }
+  figcaption { padding: 20px 0; text-align: center; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
